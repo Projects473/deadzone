@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12150f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Dead Zone: Haven — a zombie survival sandbox for the browser: build a community, loot gear, and shape the story.">
+<title>Dead Zone: Haven</title>
+<meta name="claude:search" content="A top-down zombie survival sandbox game playable on phones and desktops. Create a survivor, scavenge buildings, build up a home base, manage a community with needs and relationships, and take on missions that change with your choices. A mix of State of Decay, The Division and The Sims with twin-stick touch controls.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Title -->
+  <div id="title" class="screen">
+    <div class="title-bg"></div>
+    <div class="title-wrap">
+      <div class="logo"><span class="l1">DEAD ZONE</span><span class="l2">HAVEN</span></div>
+      <p class="tag">Survive. Build. Belong.</p>
+      <div id="titleButtons" class="title-buttons"></div>
+      <p class="foot">Best in landscape on phones · Progress saves in this browser · v1.0</p>
+    </div>
+  </div>
+
+  <!-- Character creator -->
+  <div id="creator" class="screen hidden">
+    <div class="cc-left">
+      <h2>Create Your Survivor</h2>
+      <div class="cc-prev"><canvas id="ccPreview" width="300" height="300"></canvas></div><small class="dim">Drag to spin</small>
+      <div id="ccSummary"></div>
+      <button class="btn sm" id="ccRandom">🎲 Randomize</button>
+    </div>
+    <div class="cc-right"><div id="ccForm"></div></div>
+    <div class="cc-bottom"><button class="btn" id="ccBack">◀ Back</button><button class="btn primary" id="ccStart">Begin Survival ▶</button></div>
+  </div>
+
+  <!-- Game -->
+  <div id="game" class="screen hidden">
+    <canvas id="gl"></canvas>
+    <canvas id="cv"></canvas>
+    <div id="touch"></div>
+    <div id="hud">
+      <div class="tl panel-hud">
+        <div id="pName"></div>
+        <div class="hpbar"><div id="hpFill"></div><span id="hpTxt"></span></div>
+        <div class="stbar"><div id="stFill"></div></div>
+        <div class="xpbar"><div id="xpFill"></div></div>
+        <div id="needs"></div>
+      </div>
+      <div class="tc"><div id="clock"></div><div id="resBar"></div></div>
+      <div class="tr"><canvas id="mini"></canvas><div id="tracker"></div></div>
+      <button id="menuBtn" aria-label="Menu">☰</button>
+      <div class="quick">
+        <button data-menu="gear" title="Gear (I)">🎒</button><button data-menu="community" title="People">👥</button><button data-menu="base" title="Base (B)">🏠</button><button data-menu="missions" title="Missions (J)">📋</button><button data-menu="map" title="Map (M)">🗺️</button>
+      </div>
+      <div id="weapon"></div>
+      <button id="promptBtn" class="hidden"></button>
+      <div id="searchBar" class="hidden"><div></div></div>
+      <div id="actions">
+        <button data-act="skill1" id="sk0" class="act">·</button>
+        <button data-act="skill2" id="sk1" class="act">·</button>
+        <button data-act="heal" id="healBtn" class="act">🩹</button>
+        <button data-act="grenade" id="nadeBtn" class="act">💣</button>
+        <button data-act="crouch" id="crouchBtn" class="act">🤫</button>
+        <button data-act="holster" id="holsterBtn" class="act">🎒</button>
+        <button data-act="swap" class="act">🔁</button>
+        <button data-act="reload" class="act">🔄</button>
+        <button data-act="melee" class="act big">🔪</button>
+      </div>
+      <div class="keys-hint">WASD move · Mouse aim/shoot · Shift sprint · Mouse look (click to lock) · Left click fire · Right click aim · Space cover · Y holster · K turn battle · E interact · R reload · V melee · Q/F skills · H heal · G grenade · C sneak · Esc menu</div>
+      <div id="stickL" class="stick hidden"><div></div></div>
+      <div id="stickR" class="stick hidden aim"><div></div></div>
+      <div id="otsBtns"><button data-act="cover" class="act ots-cover">⛉<small>COVER</small></button><button data-act="ads" class="act ots-ads">◎<small>AIM</small></button><button data-act="fire" class="act ots-fire">✹<small>FIRE</small></button><button data-act="battle" id="battleBtn" class="act ots-battle">⚔<small>BATTLE</small></button></div>
+      <div id="camBtns"><button data-act="camL" class="act sm">⟲</button><button data-act="camR" class="act sm">⟳</button></div>
+      <div id="coopTag" class="hidden">👥 CO-OP</div>
+      <div id="saveIcon">💾</div>
+      <div id="rotateHint">↻ Rotate for the best experience</div>
+    </div>
+  </div>
+
+  <div id="menu" class="hidden"></div>
+  <div id="modal" class="modal hidden"></div>
+  <div id="toasts"></div>
+  <div id="fade"></div>
+  <noscript><p style="color:#fff;padding:2em">Dead Zone: Haven needs JavaScript.</p></noscript>
+
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/base.js"></script>
+  <script src="js/missions.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/dlc.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/renderpx.js"></script>
+  <script src="assets/pack/pack-data.js" onerror="void 0"></script>
+  <script src="js/pack.js"></script>
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/lib/post.js"></script>
+  <script src="js/lib/gltf.js"></script>
+  <script src="js/render3d.js"></script>
+  <script src="js/humans.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
