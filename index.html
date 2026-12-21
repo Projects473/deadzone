@@ -343,6 +343,33 @@ details.look3d summary { cursor: pointer; color: var(--dim); font-size: 13px; pa
 .sw.on { border-color: var(--or); box-shadow: 0 0 0 2px var(--or); }
 .tint { align-items: center; gap: 4px; } .tint small { min-width: 64px; } .sw.rs { background: #2a2a30; color: #ddd; font-size: 13px; line-height: 1; }
 
+/* pixel HUD: slate panels with a dark edge and a thin light rim, to match the pixel art */
+body.gfxpx #hud .tl, body.gfxpx #clock, body.gfxpx #resBar, body.gfxpx #tracker, body.gfxpx #weapon, body.gfxpx #menuBtn, body.gfxpx .quick button { background: rgba(22,26,36,.86); border: 2px solid #0b0d14; box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), 0 2px 0 rgba(0,0,0,.35); border-radius: 6px; backdrop-filter: none; }
+body.gfxpx #tracker { border-left: 2px solid #0b0d14; } body.gfxpx .mt-title { color: #ffd36a; }
+body.gfxpx .hpbar { border-radius: 2px; border: 1px solid #0b0d14; background: #2a1418; } body.gfxpx #hpFill { background: linear-gradient(#ff7a6a 0 45%, #d23c36 45%); }
+body.gfxpx #hpTxt { text-shadow: 1px 1px 0 #000; }
+body.gfxpx .stbar, body.gfxpx .xpbar { border-radius: 1px; border: 1px solid #0b0d14; }
+body.gfxpx #mini { border: 2px solid #0b0d14; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 2px 0 rgba(0,0,0,.35); image-rendering: pixelated; }
+body.gfxpx .act { background: rgba(22,26,36,.7); border: 2px solid #0b0d14; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 2px 0 rgba(0,0,0,.35); }
+body.gfxpx .act.down { transform: translateY(1px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+body.gfxpx #otsBtns .ots-fire { background: rgba(176,52,40,.62); border-color: #2a0c08; box-shadow: inset 0 0 0 2px rgba(255,170,140,.28), 0 2px 0 rgba(0,0,0,.35); }
+body.gfxpx #otsBtns .ots-battle { border-color: #2a2208; box-shadow: inset 0 0 0 1px rgba(255,220,120,.3); }
+body.gfxpx #promptBtn { border: 2px solid #3a2808; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 2px 0 rgba(0,0,0,.35); border-radius: 8px; }
+/* compact HUD on landscape phones: more room for the game, controls stay thumb-sized */
+@media (max-height: 500px) {
+  body.touch .tl { width: 132px; padding: 4px 6px; }
+  body.touch #pName { font-size: 11px; }
+  body.touch .hpbar { height: 10px; } body.touch #hpTxt { font-size: 8px; line-height: 10px; }
+  body.touch #needs { gap: 2px; margin-top: 3px; } body.touch .need { width: 22px; } body.touch .need i { font-size: 9px; } body.touch .need.mood { font-size: 13px; }
+  body.touch #menuBtn { left: calc(144px + var(--sal)); width: 34px; height: 34px; font-size: 17px; }
+  body.touch #clock { font-size: 10px; padding: 2px 8px; } body.touch #resBar { font-size: 9px; gap: 4px; padding: 1px 6px; }
+  body.touch .tr { width: 132px; } body.touch #mini { width: 66px; height: 66px; }
+  body.touch #tracker { font-size: 9.5px; max-width: 150px; padding: 3px 6px; line-height: 1.3; }
+  body.touch #weapon { font-size: 10px; padding: 2px 8px; gap: 6px; } body.touch #weapon .ammo { font-size: 12px; } body.touch img.pxi.hud { width: 20px; height: 20px; margin: -4px 4px -4px -2px; }
+  body.gfxpx.touch #actions, body.cam-behind.touch #actions { grid-template-columns: repeat(9, 34px); gap: 4px; }
+  body.gfxpx.touch #actions .act, body.cam-behind.touch #actions .act { width: 34px; height: 34px; font-size: 14px; }
+  body.gfxpx.touch #weapon, body.cam-behind.touch #weapon { bottom: calc(46px + var(--sab)); }
+}
 </style>
 </head>
 <body>
@@ -2696,7 +2723,7 @@ window.DZ = window.DZ || {};
       const o = M.cur(m); if (!o) continue;
       if (type === 'search' && o.t === 'search' && data.b === o.b) { o.count++; if (o.cache) data.cache = true; if (o.count >= o.need) M.advance(m); }
       else if (type === 'kill' && o.t === 'kill') {
-        if (o.hid ? data.e.id === o.hid : (o.what === data.what || o.what === 'any')) { o.count++; if (o.count >= o.need) M.advance(m); }
+        if (o.hid ? data.e.id === o.hid : (o.what === data.what || o.what === 'any') && (!o.ztype || o.ztype === data.type)) { o.count++; if (o.count >= o.need) M.advance(m); }
       }
       else if (type === 'heartDestroyed' && o.t === 'destroy' && data.id === o.heart) M.advance(m);
       else if (type === 'campCleared' && o.t === 'clear' && data.id === o.camp) M.advance(m);
@@ -4134,7 +4161,29 @@ DZ.DLC.register({
   let cv, ctx, buf, bx, lightC, lx, S = 3, iw = 320, ih = 180, bw = 380, dpr = 1;
   const FTOP = 1; // flat, straight-on view (no slant)
   const YP = 1;
-  let camX = 0, camY = 0, camInit = false, last = 0, t = 0;
+  let camX = 0, camY = 0, camInit = false, last = 0, t = 0, vig = null;
+  // pixel ellipses for soft ground shadows
+  const shCache = {};
+  function ellipseImg(w, h, a) {
+    const k = w + 'x' + h + ':' + a; if (shCache[k]) return shCache[k];
+    const c = P.cv(w, h), x = c.getContext('2d'), cx = w / 2, cy = h / 2;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = ((i + 0.5 - cx) / cx) ** 2 + ((j + 0.5 - cy) / cy) ** 2; if (d <= 1) { x.fillStyle = `rgba(14,24,18,${d < 0.45 ? a : a * 0.6})`; x.fillRect(i, j, 1, 1); } }
+    return (shCache[k] = c);
+  }
+  // drifting pollen by day, fireflies at night
+  const motes = [];
+  function drawMotes(c, ox, oy, dark, dt, inside) {
+    if (inside) { motes.length = 0; return; }
+    const night = dark > 0.35, want = night ? 24 : 14;
+    while (motes.length < want) motes.push({ x: ox + Math.random() * bw, y: oy + Math.random() * ih, vx: U.rand(-4, 4), vy: U.rand(-3, 3), ph: Math.random() * 6.3, night });
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i]; m.ph += dt; m.x += (m.vx + Math.sin(m.ph * 0.9) * 4 + (m.night ? 0 : 5)) * dt; m.y += (m.vy + Math.cos(m.ph * 0.7) * 3) * dt;
+      if (m.night !== night || m.x < ox - 8 || m.x > ox + bw + 8 || m.y < oy - 8 || m.y > oy + ih + 8) { motes.splice(i, 1); continue; }
+      const X = Math.round(m.x - ox), Y = Math.round(m.y - oy);
+      if (m.night) { const a = Math.max(0, Math.sin(m.ph * 2.2)); if (a < 0.05) continue; c.fillStyle = `rgba(200,255,110,${a * 0.22})`; c.fillRect(X - 1, Y - 1, 3, 3); c.fillStyle = `rgba(236,255,160,${a})`; c.fillRect(X, Y, 1, 1); }
+      else { c.fillStyle = 'rgba(255,250,214,0.5)'; c.fillRect(X, Y, 1, 1); }
+    }
+  }
   const phase = new WeakMap(); const corpses = []; const seenZ = new Map();
 
   RP.init = function (canvas) {
@@ -4146,21 +4195,24 @@ DZ.DLC.register({
     if (!cv) return; dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = window.innerWidth, h = window.innerHeight;
     cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
-    S = Math.max(2, Math.round(cv.height / (9.5 * 16))); // about 9-10 tiles tall, like the handhelds
+    // view distance (tiles tall): Close = the old handheld size; whole-number scales keep pixels sharp
+    const fit = (n) => Math.max(2, Math.round(cv.height / (n * 16)));
+    const close = fit(9.5), normal = Math.max(2, Math.min(fit(12.5), close - 1)), far = Math.max(2, Math.min(fit(16.5), normal - 1));
+    S = { close, far }[DZ.G.settings.pxView] || normal;
     iw = Math.ceil(cv.width / S); ih = Math.ceil(cv.height / S); bw = Math.ceil(iw / FTOP) + 4;
     buf.width = bw; buf.height = ih; lightC.width = bw; lightC.height = ih; bx.imageSmoothingEnabled = false;
+    // soft vignette: draws the eye to the middle of the screen
+    vig = P.cv(cv.width, cv.height); { const v = vig.getContext('2d'), R = Math.hypot(cv.width, cv.height) / 2, g = v.createRadialGradient(cv.width / 2, cv.height / 2, R * 0.45, cv.width / 2, cv.height / 2, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(6,10,14,0.38)'); v.fillStyle = g; v.fillRect(0, 0, cv.width, cv.height); }
   };
   let bmap = null, bmapSeed = null;
   function bIndex() { if (bmap && bmapSeed === W.seed && bmap.length === W.w * W.h) return bmap; bmap = new Int32Array(W.w * W.h).fill(-1); bmapSeed = W.seed; for (const b of W.buildings) for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) if (i >= 0 && j >= 0 && i < W.w && j < W.h) bmap[j * W.w + i] = b.i; return bmap; }
   RP.invalidate = function () { bmap = null; };
   RP.camYaw = () => 0;
-  const fAt = (by) => FTOP + (1 - FTOP) * U.clamp(by / ih, 0, 1);
-  // buffer -> device pixels (after the tilt)
-  const yDev = (byp) => Math.pow(U.clamp(byp / ih, 0, 1.2), YP) * cv.height;
-  const yInv = (dy) => Math.pow(U.clamp(dy / cv.height, 0, 1.2), 1 / YP) * ih;
-  function toDev(bxp, byp) { const f = fAt(byp); const srcW = iw / f; const x0 = (bw - srcW) / 2; return { x: (bxp - x0) / srcW * cv.width, y: yDev(byp), f }; }
-  RP.screenToWorld = function (G, sx, sy) { const byp = yInv(sy * dpr); const f = fAt(byp); const srcW = iw / f; const x0 = (bw - srcW) / 2; const bxp = x0 + (sx * dpr / cv.width) * srcW; return { x: (bxp + camX - bw / 2) * 2, y: (byp + camY - ih * 0.6) * 2 }; };
-  RP.project = function (G, x, y, h) { const d = toDev(x / 2 - camX + bw / 2, y / 2 - camY + ih * 0.6 - (h || 0) * 16); return { x: d.x / dpr, y: d.y / dpr, ok: true }; };
+  let OX = 0, OY = 0; // buffer origin in world-buffer pixels for the frame on screen
+  // buffer -> device pixels: every buffer pixel is exactly S x S device pixels (no uneven columns while scrolling)
+  function toDev(bxp, byp) { return { x: (bxp - 2) * S, y: byp * S, f: 1 }; }
+  RP.screenToWorld = function (G, sx, sy) { const bxp = sx * dpr / S + 2, byp = sy * dpr / S; return { x: (bxp + OX) * 2, y: (byp + OY) * 2 }; };
+  RP.project = function (G, x, y, h) { const d = toDev(x / 2 - OX, y / 2 - OY - (h || 0) * 16); return { x: d.x / dpr, y: d.y / dpr, ok: true }; };
 
   const dirOf = (a) => { const c = Math.cos(a), s = Math.sin(a); return Math.abs(c) > Math.abs(s) ? (c > 0 ? 2 : 1) : (s > 0 ? 0 : 3); };
   function frameOf(e) { let ph = phase.get(e); if (!ph) { ph = { x: e.x, y: e.y, d: 0 }; phase.set(e, ph); } const dd = Math.hypot(e.x - ph.x, e.y - ph.y); if (dd > 60) ph.d = 0; else ph.d += dd; ph.x = e.x; ph.y = e.y; ph.mv = dd > 0.3 || (ph.mv && dd > 0) ? (ph.mvT = 0.12, true) : (ph.mvT = (ph.mvT || 0) - 0.016) > 0; return ph.mv ? [1, 0, 2, 0][Math.floor(ph.d / 14) % 4] : 0; }
@@ -4213,9 +4265,9 @@ DZ.DLC.register({
     const now = performance.now(); const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now; t += dt;
     const p = G.player; if (!p) return;
     const tx = p.x / 2, ty = p.y / 2;
-    if (!camInit || Math.hypot(tx - camX, ty - camY) > 200) { camX = tx; camY = ty; camInit = true; }
-    camX = U.lerp(camX, tx, Math.min(1, dt * 9)); camY = U.lerp(camY, ty, Math.min(1, dt * 9));
-    const ox = Math.round(camX - bw / 2), oy = Math.round(camY - ih * 0.6);
+    // the camera sits on the player's own pixel, so the hero never wobbles against the world
+    camX = Math.round(tx); camY = Math.round(ty); camInit = true;
+    const ox = camX - Math.round(bw / 2), oy = camY - Math.round(ih * 0.6); OX = ox; OY = oy;
     const c = bx; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1a2420'; c.fillRect(0, 0, bw, ih);
     c.setTransform(1, 0, 0, 1, -ox, -oy);
     const t0x = Math.floor(ox / 16) - 1, t0y = Math.floor(oy / 16) - 1, t1x = Math.ceil((ox + bw) / 16) + 1, t1y = Math.ceil((oy + ih) / 16) + 3;
@@ -4248,6 +4300,8 @@ DZ.DLC.register({
       }
       if (tt === T.DOOR) { c.fillStyle = '#9a6a42'; c.fillRect(X + 2, Y + 3, 12, 10); c.fillStyle = '#b8845a'; c.fillRect(X + 3, Y + 4, 10, 2); }
     }
+    // broad soft patches of sun and shade so open ground doesn't look flat
+    if (!inside) for (let y = t0y * 2; y <= t1y * 2 + 1; y++) for (let x = t0x * 2; x <= t1x * 2 + 1; x++) { const n = U.noise(x * 0.07, y * 0.07, 77) - 0.5; if (Math.abs(n) < 0.06) continue; c.fillStyle = n > 0 ? `rgba(255,246,190,${Math.min(0.09, (n - 0.06) * 0.3)})` : `rgba(8,26,18,${Math.min(0.14, (-n - 0.06) * 0.45)})`; c.fillRect(x * 8, y * 8, 8, 8); }
     // soft grass fringe where grass meets paths, paving and roads (no hard tile edges)
     const soft = (tt) => tt === T.DIRT || tt === T.SAND || tt === T.ROAD || tt === T.CAR || ((tt === T.FLOOR || tt === T.DOOR) && false);
     const isG = (x, y) => { const tt = W.tile(x, y); return tt === T.GRASS || tt === T.TREE || tt === T.FENCE; };
@@ -4280,7 +4334,7 @@ DZ.DLC.register({
     for (let y = t0y; y <= t1y; y++) for (let x = t0x; x <= t1x; x++) {
       if (inside && (x < inside.x || x >= inside.x + inside.w || y < inside.y || y >= inside.y + inside.h)) continue;
       const tt = W.tile(x, y);
-      if (tt === T.TREE) { const v = U.hash2(x, y, 9) * 3 | 0; const img = P.tree(v, W.zone[W.idx(x, y)] === W.Z.DZ, x, y); add(y * 16 + 15, () => { const tx0 = x * 16 + 8 - (img.width >> 1), ty0 = y * 16 + 17 - img.height; const px = p.x / 2, py = p.y / 2; const behind = img.height > 40 && py < y * 16 + 12 && py > ty0 && px > tx0 + 4 && px < tx0 + img.width - 4; if (behind) c.globalAlpha = 0.5; c.drawImage(img, tx0, ty0); c.globalAlpha = 1; }); }
+      if (tt === T.TREE) { const v = U.hash2(x, y, 9) * 3 | 0; const img = P.tree(v, W.zone[W.idx(x, y)] === W.Z.DZ, x, y); add(y * 16 + 15, () => { const tx0 = x * 16 + 8 - (img.width >> 1), ty0 = y * 16 + 17 - img.height; { const sw = Math.min(30, Math.max(12, Math.round(img.width * 0.7)) & ~1); c.drawImage(ellipseImg(sw, 7, 0.3), x * 16 + 8 - sw / 2, y * 16 + 12); } const px = p.x / 2, py = p.y / 2; const behind = img.height > 40 && py < y * 16 + 12 && py > ty0 && px > tx0 + 4 && px < tx0 + img.width - 4; if (behind) c.globalAlpha = 0.5; c.drawImage(img, tx0, ty0); c.globalAlpha = 1; }); }
       else if (tt === T.WALL && x >= 0 && y >= 0 && x < W.w && y < W.h && bIndex()[y * W.w + x] < 0) { add(y * 16 + 14, () => c.drawImage(P.stoneWall(), x * 16, y * 16 - 6)); }
       else if (P.decor && !inside && (tt === T.GRASS || tt === T.RUBBLE)) { const d = P.decor(x, y, tt); if (d) add(y * 16 + 10, () => c.drawImage(d, x * 16 + 8 - (d.width >> 1), y * 16 + 14 - d.height)); }
       else if (tt === T.FENCE && W.zone[W.idx(x, y)] === W.Z.BASE) { const m = (W.tile(x, y - 1) === T.FENCE ? 1 : 0) | (W.tile(x + 1, y) === T.FENCE ? 2 : 0) | (W.tile(x, y + 1) === T.FENCE ? 4 : 0) | (W.tile(x - 1, y) === T.FENCE ? 8 : 0); const img = baseWall(m, (x + y) & 1); add(y * 16 + 15, () => c.drawImage(img, x * 16 - 2, y * 16 - WH - 2)); }
@@ -4293,7 +4347,7 @@ DZ.DLC.register({
     }
     if (inside && P.decorIn) for (const d of P.decorIn(inside)) add(d.y * 16 + 10, () => c.drawImage(d.im, Math.round(d.x * 16 + 8 - d.im.width / 2), Math.round(d.y * 16 + 15 - d.im.height)));
     for (const ct of W.containers) { if (!inside || ct.b !== inside.i) continue; const img = P.furniture(ct.label); const X = ct.x / 2, Y = ct.y / 2; add(Y + 6, () => { c.drawImage(img, X - (img.width >> 1), Y + 8 - img.height); if (!ct.looted && Math.sin(t * 4 + ct.i) > 0.3) { c.fillStyle = '#fff8c0'; c.fillRect(X + 4, Y - 16, 2, 2); } }); }
-    for (const car of W.cars || []) { if (car.taken) continue; const hz = car.horiz; const X = (hz ? car.x + 1 : car.x + 0.5) * 16, Y = (hz ? car.y + 0.5 : car.y + 1) * 16; if (X < ox - 40 || X > ox + bw + 40 || Y < oy - 40 || Y > oy + ih + 40) continue; const img = P.car(car.col || '#c84a40', hz); add(Y + (hz ? 6 : 14), () => c.drawImage(img, X - img.width / 2, Y - img.height / 2 - 2)); }
+    for (const car of W.cars || []) { if (car.taken) continue; const hz = car.horiz; const X = (hz ? car.x + 1 : car.x + 0.5) * 16, Y = (hz ? car.y + 0.5 : car.y + 1) * 16; if (X < ox - 40 || X > ox + bw + 40 || Y < oy - 40 || Y > oy + ih + 40) continue; const img = P.car(car.col || '#c84a40', hz); add(Y + (hz ? 6 : 14), () => { c.drawImage(ellipseImg(hz ? 36 : 22, hz ? 8 : 10, 0.3), Math.round(X - (hz ? 18 : 11)), Math.round(Y + img.height / 2 - (hz ? 6 : 7))); c.drawImage(img, X - img.width / 2, Y - img.height / 2 - 2); }); }
     for (const v of G.vehicles || []) { const X = v.x / 2, Y = v.y / 2; const ang = Math.round(v.angle / (Math.PI / 4)) * (Math.PI / 4); const img = P.car(v.dead ? '#3a3632' : v.col || '#c84a40', true); add(Y + 6, () => { c.save(); c.translate(Math.round(X), Math.round(Y)); c.rotate(ang); c.drawImage(img, -17, -11); c.restore(); }); }
     for (const dr of G.drops) { const X = dr.x / 2, Y = dr.y / 2; add(Y, () => c.drawImage(P.bag(), X - 6, Y - 9 + Math.round(Math.sin(t * 3) * 1))); }
     for (const h of W.hearts) if (h.hp > 0) { const X = h.x / 2, Y = h.y / 2; add(Y + 8, () => { const s2 = 1 + Math.sin(t * 3) * 0.04; const hi = P.heart(); if (P.heartScale) { const w2 = hi.width * P.heartScale * s2, h2 = hi.height * P.heartScale * s2; c.drawImage(hi, X - w2 / 2, Y + 12 - h2, w2, h2); } else c.drawImage(hi, X - 20 * s2, Y - 30 * s2, 40 * s2, 40 * s2); }); }
@@ -4301,7 +4355,7 @@ DZ.DLC.register({
     // characters
     const walker = (e, sheet, y, extra) => add(y, () => {
       const X = Math.round(e.x / 2), Y = Math.round(e.y / 2); const d = dirOf(e.angle || 0); const f = frameOf(e);
-      c.fillStyle = 'rgba(20,40,30,0.35)'; c.fillRect(X - 5, Y + 5, 10, 2); c.fillRect(X - 4, Y + 4, 8, 4);
+      c.drawImage(ellipseImg(14, 5, 0.34), X - 7, Y + 4);
       const blink = e.hitT > 0 && Math.floor(t * 30) % 2 === 0; const ph = phaseOf(e);
       if (!(DZ.Pack && DZ.Pack.CH && DZ.Pack.drawChar(c, e, X, Y + 7, d, ph.mv, ph.d, t, blink))) c.drawImage(blink ? sheet.w : sheet.c, f * 18, d * 26, 18, 26, X - 9, Y - 18, 18, 26);
       { const gx = Math.floor(e.x / TS), gy = Math.floor(e.y / TS); if (W.tallGrass(gx, gy)) c.drawImage(P.tallTop(W.zone[W.idx(gx, gy)] === W.Z.DZ), X - 9, Y + 1); }
@@ -4343,11 +4397,13 @@ DZ.DLC.register({
       for (const v of G.vehicles || []) if (v.driver) hole(v.x + Math.cos(v.angle) * 80, v.y + Math.sin(v.angle) * 80, 50, 0.7);
       for (const f of G.fx) if (f.t === 'flash') hole(f.x, f.y, 26, 0.9);
       c.drawImage(lightC, 0, 0);
+      { const wx = p.x / 2 - ox, wy = p.y / 2 - oy, R = 62; const g2 = c.createRadialGradient(wx, wy, 0, wx, wy, R); g2.addColorStop(0, `rgba(255,170,80,${0.16 * dark})`); g2.addColorStop(1, 'rgba(255,170,80,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g2; c.fillRect(wx - R, wy - R, R * 2, R * 2); c.globalCompositeOperation = 'source-over'; }
     }
+    drawMotes(c, ox, oy, dark, dt, inside);
     // ---------- upscale with the perspective tilt
     const out = ctx; out.imageSmoothingEnabled = false; out.setTransform(1, 0, 0, 1, 0, 0);
-    const bands = 64; const bh = ih / bands;
-    for (let i = 0; i < bands; i++) { const y0 = i * bh; const f = fAt(y0 + bh / 2); const srcW = iw / f; const x0 = (bw - srcW) / 2; const d0 = Math.floor(yDev(y0)), d1 = Math.ceil(yDev(y0 + bh)); out.drawImage(buf, x0, y0, srcW, bh + 0.5, 0, d0, cv.width, d1 - d0 + 1); }
+    out.drawImage(buf, 2, 0, iw, ih, 0, 0, iw * S, ih * S);
+    if (vig) out.drawImage(vig, 0, 0);
     overlay(G, out, ox, oy, inside);
   };
   const near = (e, ox, oy) => { const X = e.x / 2, Y = e.y / 2; return X > ox - 30 && X < ox + bw + 30 && Y > oy - 40 && Y < oy + ih + 40; };
@@ -4357,9 +4413,10 @@ DZ.DLC.register({
   // ---------- screen-resolution overlay: bubbles, bars, floaters, icons
   function overlay(G, c, ox, oy, inside) {
     const p = G.player; const sc = S / dpr; // css px per buffer px
+    const T = Math.max(S, 2.6 * dpr); // text and bubbles keep a readable size at any zoom
     const at = (wx, wy, up) => { const d = toDev(wx / 2 - ox, wy / 2 - oy - (up || 0)); return { x: d.x, y: d.y }; };
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const bubble = (x, y, ch, col) => { const w = 9 * S, h = 10 * S; c.fillStyle = '#fff'; c.strokeStyle = '#404850'; c.lineWidth = Math.max(1, S * 0.7); c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - h, w, h, 2 * S) : c.rect(x - w / 2, y - h, w, h); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - S, y - 0.5); c.lineTo(x + S * 1.5, y + S * 2); c.lineTo(x + S * 2, y - 0.5); c.fill(); c.font = `900 ${7 * S}px monospace`; c.fillStyle = col; c.fillText(ch, x, y - h / 2 + S * 0.5); };
+    const bubble = (x, y, ch, col) => { const w = 9 * T, h = 10 * T; c.fillStyle = '#fff'; c.strokeStyle = '#404850'; c.lineWidth = Math.max(1, S * 0.7); c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - h, w, h, 2 * S) : c.rect(x - w / 2, y - h, w, h); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - S, y - 0.5); c.lineTo(x + S * 1.5, y + S * 2); c.lineTo(x + S * 2, y - 0.5); c.fill(); c.font = `900 ${7 * T}px monospace`; c.fillStyle = col; c.fillText(ch, x, y - h / 2 + T * 0.5); };
     for (const z of G.zombies) {
       if (z.hp <= 0 || U.dist2(z.x, z.y, p.x, p.y) > 700 * 700) continue;
       const alerted = z.state === 'chase' && z.target === p, wary = z.state === 'investigate' || z.state === 'search';
@@ -4370,12 +4427,12 @@ DZ.DLC.register({
     for (const h of G.humans) {
       if (h.hp <= 0 || U.dist2(h.x, h.y, p.x, p.y) > 600 * 600) continue; const hostile = DZ.E.hostile(h, p);
       if (h.faction === 'stranger' && h.state === 'wait') { const q = at(h.x, h.y, 24); bubble(q.x, q.y, '!', '#e0a020'); }
-      if (h.role === 'trader' || h.faction === 'stranger' || h.elite) { const q = at(h.x, h.y, 22); c.font = `700 ${4.5 * S}px system-ui`; c.lineWidth = S; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(h.name || '', q.x, q.y); c.fillStyle = hostile ? '#ffb0a0' : '#fff'; c.fillText(h.name || '', q.x, q.y); }
+      if (h.role === 'trader' || h.faction === 'stranger' || h.elite) { const q = at(h.x, h.y, 22); c.font = `700 ${4.5 * T}px system-ui`; c.lineWidth = T; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(h.name || '', q.x, q.y); c.fillStyle = hostile ? '#ffb0a0' : '#fff'; c.fillText(h.name || '', q.x, q.y); }
       if (hostile && h.hp < h.maxHp) { const w = 14 * S, f = U.clamp(h.hp / h.maxHp, 0, 1); const b2 = at(h.x, h.y, 21); c.fillStyle = '#303030'; c.fillRect(b2.x - w / 2 - 1, b2.y - 1, w + 2, S + 2); c.fillStyle = '#e04030'; c.fillRect(b2.x - w / 2, b2.y, w * f, S); }
     }
-    if (!inside) for (const k in W.base.slots) { const s2 = W.base.slots[k]; if (U.dist2(s2.x, s2.y, p.x, p.y) > 500 * 500) continue; const lvl = k === 'locker' ? 1 : G.state.facilities[k] || 0; const F = D.FACILITIES[k]; const q = at(s2.x, s2.y, 2); if (P.facility && lvl) { if (k !== 'locker' && U.dist2(s2.x, s2.y, p.x, p.y) < 160 * 160) { const tx = (F ? F.name : '') + ' L' + lvl; c.font = `700 ${4 * S}px system-ui`; c.lineWidth = S; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(tx, q.x, q.y + 3 * S); c.fillStyle = '#f0e0a0'; c.fillText(tx, q.x, q.y + 3 * S); } } else { c.globalAlpha = lvl ? 1 : 0.45; c.font = `${8 * S}px sans-serif`; c.fillText(k === 'locker' ? '🗄️' : F ? F.icon : '?', q.x, q.y); c.globalAlpha = 1; } }
-    if (W.tallGrass(Math.floor(p.x / TS), Math.floor(p.y / TS)) && !p.inCar) { const q = at(p.x, p.y, -14); c.font = `700 ${4.5 * S}px system-ui`; c.lineWidth = S; c.strokeStyle = 'rgba(0,0,0,.55)'; const tx = p.crouch ? '🌿 Hidden' : '🌿 Crouch to hide'; c.strokeText(tx, q.x, q.y); c.fillStyle = p.crouch ? '#c8f0a0' : '#eef4e8'; c.fillText(tx, q.x, q.y); }
-    for (const f of G.floaters) { const q = at(f.x, f.y, 10); c.globalAlpha = Math.min(1, f.life * 2.5); c.font = `900 ${(f.big ? 6.5 : 5) * S}px monospace`; c.lineWidth = S * 0.9; c.strokeStyle = '#202020'; c.strokeText(f.txt, q.x, q.y); c.fillStyle = f.col || '#fff'; c.fillText(f.txt, q.x, q.y); c.globalAlpha = 1; }
+    if (!inside) for (const k in W.base.slots) { const s2 = W.base.slots[k]; if (U.dist2(s2.x, s2.y, p.x, p.y) > 500 * 500) continue; const lvl = k === 'locker' ? 1 : G.state.facilities[k] || 0; const F = D.FACILITIES[k]; const q = at(s2.x, s2.y, 2); if (P.facility && lvl) { if (k !== 'locker' && U.dist2(s2.x, s2.y, p.x, p.y) < 160 * 160) { const tx = (F ? F.name : '') + ' L' + lvl; c.font = `700 ${4 * T}px system-ui`; c.lineWidth = T; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(tx, q.x, q.y + 3 * S); c.fillStyle = '#f0e0a0'; c.fillText(tx, q.x, q.y + 3 * S); } } else { c.globalAlpha = lvl ? 1 : 0.45; c.font = `${8 * S}px sans-serif`; c.fillText(k === 'locker' ? '🗄️' : F ? F.icon : '?', q.x, q.y); c.globalAlpha = 1; } }
+    if (W.tallGrass(Math.floor(p.x / TS), Math.floor(p.y / TS)) && !p.inCar) { const q = at(p.x, p.y, -14); c.font = `700 ${4.5 * T}px system-ui`; c.lineWidth = T; c.strokeStyle = 'rgba(0,0,0,.55)'; const tx = p.crouch ? '🌿 Hidden' : '🌿 Crouch to hide'; c.strokeText(tx, q.x, q.y); c.fillStyle = p.crouch ? '#c8f0a0' : '#eef4e8'; c.fillText(tx, q.x, q.y); }
+    for (const f of G.floaters) { const q = at(f.x, f.y, 10); c.globalAlpha = Math.min(1, f.life * 2.5); c.font = `900 ${(f.big ? 6.5 : 5) * T}px monospace`; c.lineWidth = T * 0.9; c.strokeStyle = '#202020'; c.strokeText(f.txt, q.x, q.y); c.fillStyle = f.col || '#fff'; c.fillText(f.txt, q.x, q.y); c.globalAlpha = 1; }
     if (G.hurtFlash > 0) { c.fillStyle = `rgba(200,0,0,${G.hurtFlash * 0.5})`; c.fillRect(0, 0, cv.width, cv.height); }
   }
 
@@ -4643,12 +4700,22 @@ DZ.DLC.register({
   const whiteImg = (C) => (C && C.img ? C.white || (C.white = whiteOf(C.img)) : white || (white = whiteOf(Pack.charImg)));
   const facing = new WeakMap();
   // draw one frame of a pack character with its feet at (X, Y)
+  // dark silhouette copies of the character sheets, used for a 1px outline
+  const silCache = new WeakMap(); const OUTLINE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function silOf(img) {
+    if (!img || !img.width) return null; let s = silCache.get(img); if (s) return s;
+    s = document.createElement('canvas'); s.width = img.width; s.height = img.height; const sx = s.getContext('2d');
+    sx.drawImage(img, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#120e16'; sx.fillRect(0, 0, s.width, s.height);
+    silCache.set(img, s); return s;
+  }
   Pack.drawFrame = function (x, cid, anim, frame, dir, flip, X, Y, opt) {
     const C = Pack.CH[cid]; if (!C) return false; const R = C.rows[anim] || C.rows.idle || C.rows.walk; const f = ((frame % R.n) + R.n) % R.n;
     const sy = R.y[Math.min(R.y.length - 1, dir)], sc = (opt && opt.scale) || 1;
     const w = C.w * sc, h = C.h * sc; const a0 = opt && opt.alpha != null ? opt.alpha : 1;
-    const put = (img, al) => { x.save(); x.globalAlpha = al; if (flip) { x.translate(Math.round(X), 0); x.scale(-1, 1); x.drawImage(img, f * C.w, sy, C.w, C.h, Math.round(-C.ax * sc), Math.round(Y - C.ay * sc), w, h); } else x.drawImage(img, f * C.w, sy, C.w, C.h, Math.round(X - C.ax * sc), Math.round(Y - C.ay * sc), w, h); x.restore(); };
-    put(C.img || Pack.charImg, a0); if (opt && opt.blink) put(whiteImg(C), a0 * 0.65); // hit flash
+    const put = (img, al, dx, dy) => { dx = dx || 0; dy = dy || 0; x.save(); x.globalAlpha = al; if (flip) { x.translate(Math.round(X) + dx, 0); x.scale(-1, 1); x.drawImage(img, f * C.w, sy, C.w, C.h, Math.round(-C.ax * sc), Math.round(Y - C.ay * sc) + dy, w, h); } else x.drawImage(img, f * C.w, sy, C.w, C.h, Math.round(X - C.ax * sc) + dx, Math.round(Y - C.ay * sc) + dy, w, h); x.restore(); };
+    const img0 = C.img || Pack.charImg;
+    if (!(opt && opt.noOutline)) { const sil = silOf(img0); if (sil) for (const o of OUTLINE) put(sil, a0 * 0.85, o[0], o[1]); }
+    put(img0, a0); if (opt && opt.blink) put(whiteImg(C), a0 * 0.65); // hit flash
     return true;
   };
   // pick row/flip from the entity's heading; dir4: 0 down, 1 left, 2 right, 3 up
@@ -13457,7 +13524,7 @@ DZ.DLC.register({
         <label class="lbl row between"><span>Vibration</span><label class="toggle"><input type="checkbox" data-set="vibrate" ${s.vibrate ? 'checked' : ''}><span></span></label></label>
         <label class="lbl">Volume <input type="range" min="0" max="1" step="0.05" value="${s.volume}" id="sVol"></label>
         <label class="lbl">Music <input type="range" min="0" max="1" step="0.05" value="${s.music == null ? 0.5 : s.music}" id="sMus"></label>
-        <label class="lbl">Zoom <input type="range" min="0.6" max="1.6" step="0.05" value="${s.zoom}" id="sZoom"></label>
+        ${s.gfx === 'px' ? `<label class="lbl">View distance <select id="sView"><option value="close" ${s.pxView === 'close' ? 'selected' : ''}>Close (big characters)</option><option value="normal" ${s.pxView === 'normal' ? 'selected' : ''}>Normal</option><option value="far" ${!s.pxView || s.pxView === 'far' ? 'selected' : ''}>Far (see more of the map)</option></select></label>` : `<label class="lbl">Zoom <input type="range" min="0.6" max="1.6" step="0.05" value="${s.zoom}" id="sZoom"></label>`}
         <label class="lbl">Graphics <select id="sGfx"><option value="px" ${s.gfx === 'px' ? 'selected' : ''}>Pixel (classic handheld)</option><option value="3d" ${s.gfx === '3d' ? 'selected' : ''}>3D</option><option value="2d" ${s.gfx === '2d' ? 'selected' : ''}>2D simple (fastest)</option></select></label>
         <label class="lbl">Visual style <select id="sStyle"><option value="comic" ${(s.style || 'comic') === 'comic' ? 'selected' : ''}>Comic book (ink + halftone)</option><option value="legends" ${s.style === 'legends' ? 'selected' : ''}>Stylized (bright, cel-shaded)</option><option value="realistic" ${s.style === 'realistic' ? 'selected' : ''}>Realistic</option></select></label>
         <label class="lbl">Camera <select id="sCam"><option value="behind" ${s.cam === 'behind' ? 'selected' : ''}>Third-person, over the shoulder</option><option value="follow" ${s.cam !== 'behind' ? 'selected' : ''}>Top-down (classic)</option></select></label>
@@ -13476,7 +13543,8 @@ DZ.DLC.register({
     body.querySelectorAll('[data-set]').forEach((c) => (c.onchange = () => { s[c.dataset.set] = c.checked; g.saveSettings(); }));
     $('#sVol').oninput = (e) => { s.volume = +e.target.value; g.saveSettings(); };
     $('#sMus').oninput = (e) => { s.music = +e.target.value; g.saveSettings(); };
-    $('#sZoom').oninput = (e) => { s.zoom = +e.target.value; g.saveSettings(); };
+    if ($('#sZoom')) $('#sZoom').oninput = (e) => { s.zoom = +e.target.value; g.saveSettings(); };
+    if ($('#sView')) $('#sView').onchange = (e) => { s.pxView = e.target.value; g.saveSettings(); DZ.RenderPX && DZ.RenderPX.resize && DZ.RenderPX.resize(); };
     const needReload = () => { $('#sReload').innerHTML = 'Graphics changes apply after a reload. <button class="btn sm" id="sRl">Save & reload</button>'; $('#sRl').onclick = () => { DZ.Save.auto(true); location.reload(); }; };
     $('#sGfx').onchange = (e) => { s.gfx = e.target.value; g.saveSettings(); needReload(); };
     $('#sStyle').onchange = (e) => { s.style = e.target.value; g.saveSettings(); needReload(); };
@@ -13577,7 +13645,7 @@ DZ.DLC.register({
   const G = {
     state: null, people: [], zombies: [], humans: [], turrets: [], fx: [], floaters: [], decals: [], drops: [], clouds: [], decoys: [], grenades: [],
     player: null, cam: { x: 0, y: 0, zoom: 1 }, t: 0, shake: 0, hurtFlash: 0, paused: false, running: false, net: null, pulseT: 0,
-    settings: { autosave: true, vibrate: true, volume: 0.6, music: 0.5, zoom: 1, autoAim: true, showAim: true, gfx: 'px', style: 'comic', cam: 'behind', quality: '', lookSens: 1, invertY: false, shoulder: 'right', ver: 5 },
+    settings: { pxView: 'far', autosave: true, vibrate: true, volume: 0.6, music: 0.5, zoom: 1, autoAim: true, showAim: true, gfx: 'px', style: 'comic', cam: 'behind', quality: '', lookSens: 1, invertY: false, shoulder: 'right', ver: 5 },
   };
   DZ.G = G;
   try { const old = JSON.parse(localStorage.getItem(SET_KEY)) || {}; if (!old.ver) { delete old.cam; old.ver = 2; } if (old.ver < 5) { delete old.gfx; if (old.ver < 4) delete old.style; old.ver = 5; } Object.assign(G.settings, old); } catch (e) {}
@@ -14405,6 +14473,60 @@ DZ.DLC.register({
     paint();
   };
   DZ.Cheats = Ch;
+})();
+
+// Dead Zone: Haven — extra missions
+(function () {
+  const U = DZ.U, W = DZ.World, E = DZ.E, M = DZ.Missions, T = M.templates, H = M.helpers;
+  const S = () => DZ.G.state, G = () => DZ.G, lvl = () => G().player.level;
+  const zKill = (id, title, desc, type, n, w, rw) => T.push({ id, weight: w, create: () => ({ title, giver: 'Lookout', desc, objectives: [{ t: 'kill', what: 'zombie', ztype: type, need: n, label: `Kill ${n} ${DZ.Data.ZOMBIES[type].name}s` }], rewards: rw(), expireDays: 2 }) });
+  zKill('night_hunters', 'Night Hunters', 'Ferals have been circling the walls after dark. Thin them out before they find a way in.', 'runner', 8, () => (S().day >= 2 ? 1 : 0.3) + (G().isNight() ? 0.8 : 0), () => ({ xp: 140, influence: 50 }));
+  zKill('gas_bags', 'Gas Bags', 'Bloaters keep drifting toward the gardens. Pop them from a distance, never up close.', 'bloater', 3, () => (S().day >= 2 ? 0.8 : 0.2), () => ({ xp: 120, influence: 45, res: { meds: 1 } }));
+  zKill('silence', 'Silence the Screamers', 'Every Screamer that shrieks brings more infected down on us. Find them and shut them up.', 'screamer', 3, () => (S().day >= 2 ? 0.8 : 0.2), () => ({ xp: 130, influence: 50, res: { ammo: 1 } }));
+  T.push({
+    id: 'big_one', weight: () => (S().day >= 3 ? 0.9 : 0),
+    create: () => { const b = H.pickBuilding(null, { minD: 18, spread: 12, notHeart: true }); if (!b) return null;
+      return { title: 'The Big One', giver: 'Radio', desc: `Survivors spotted a Juggernaut lumbering around the ${H.bName(b)}. Bring grenades and keep your distance.`, objectives: [{ t: 'kill', what: 'zombie', spawn: 'jugg', b: b.i, need: 1, label: 'Bring down the Juggernaut' }], rewards: { xp: 320, influence: 120, items: [E.randomLoot(lvl() + 1, 3)] }, expireDays: 3 }; },
+  });
+  T.push({
+    id: 'street_sweep', weight: () => 0.9,
+    create: () => { const b = H.pickBuilding(null, { minD: 10, spread: 10 }); if (!b) return null;
+      return { title: 'Street Sweep', giver: 'Community', desc: `The streets around the ${H.bName(b)} are crawling. Clear them so our runners can get through.`, objectives: [{ t: 'goto', x: b.cx, y: b.cy, r: 160, label: `Go to the ${H.bName(b)}` }, { t: 'kill', what: 'zombie', need: 12, label: 'Kill 12 infected' }], rewards: { xp: 150, influence: 55 }, expireDays: 2 }; },
+  });
+  T.push({
+    id: 'fuel_run', weight: () => (S().res.fuel < 3 ? 2 : 0.5),
+    create: () => { const b = H.pickBuilding(['garage', 'warehouse'], { minConts: 2 }); if (!b) return null;
+      return { title: 'Supply Run: Fuel', giver: 'Community', desc: `The generator is thirsty. There should be fuel cans in the ${H.bName(b)}.`, objectives: [{ t: 'search', b: b.i, need: 2, label: `Search the ${H.bName(b)}` }, { t: 'deposit', label: 'Deposit supplies at base' }], rewards: { xp: 60, influence: 30, res: { fuel: 2 } }, expireDays: 2 }; },
+  });
+  T.push({
+    id: 'armory', weight: () => (S().res.ammo < 5 ? 1.8 : 0.6),
+    create: () => { const b = H.pickBuilding(['police', 'gunstore'], { minConts: 2 }); if (!b) return null;
+      return { title: 'Raid the Armory', giver: 'Community', desc: `The ${H.bName(b)} might still have a locked gun cage. Find it before the Vultures do.`, objectives: [{ t: 'search', b: b.i, need: 2, label: `Search the ${H.bName(b)}` }, { t: 'deposit', label: 'Deposit supplies at base' }], rewards: { xp: 90, influence: 40, res: { ammo: 3 }, items: [E.makeGun(E.gunBase(2), 2, lvl())] }, expireDays: 2 }; },
+  });
+  T.push({
+    id: 'airdrop', weight: () => (S().day >= 2 ? 0.9 : 0.2),
+    create: () => { const b = H.pickBuilding(null, { minD: 20, spread: 15 }); if (!b) return null; const q = W.randomWalkNear(b.cx, b.cy, 260, 40); if (!q) return null;
+      return { title: 'Supply Drop', giver: 'Radio', desc: `A supply crate came down by parachute near the ${H.bName(b)}. Every infected for blocks heard it land.`, objectives: [{ t: 'goto', x: q.x, y: q.y, r: 70, label: 'Reach the supply crate' }, { t: 'defend', secs: 40, waves: 2, at: { x: q.x, y: q.y }, label: 'Hold the crate while you unpack it' }], rewards: { xp: 220, influence: 70, res: { ammo: 2, meds: 2, food: 2 }, items: [E.randomLoot(lvl() + 1, 3)] }, expireDays: 1.5 }; },
+  });
+  T.push({
+    id: 'fortify', weight: () => (S().threat >= 30 ? 1.5 : 0.4),
+    create: () => ({ title: 'Fortify the Walls', giver: 'Community', desc: 'Hordes are getting bolder. Shore up the walls and gates with fresh timber and scrap.', objectives: [{ t: 'deliver', res: 'materials', amt: 4, label: `Hand over 4 ${DZ.Data.RES_ICON.materials} materials (Missions menu)` }], rewards: { xp: 80, influence: 40 }, expireDays: 3 }),
+    complete: () => { S().threat = Math.max(0, S().threat - 15); DZ.Base.alive().forEach((p) => E.addMoodlet(p, 'fortified', 'Safer walls', 6, 24)); },
+  });
+  // the Juggernaut for "The Big One" (spawned again after loading a save)
+  const start0 = M.startObjective;
+  M.startObjective = function (m) {
+    start0(m); const o = M.cur(m); if (!o || o.t !== 'kill' || o.spawn !== 'jugg') return;
+    if (o.hid && G().zombies.some((z) => z.id === o.hid && z.hp > 0)) return;
+    const b = W.buildings[o.b]; const q = W.randomWalkNear(b.cx, b.cy, 160, 40) || { x: b.cx, y: b.cy };
+    const z = E.spawnZombie('jugg', q.x, q.y, { home: { x: q.x, y: q.y } }); o.hid = z.id; o.x = q.x; o.y = q.y;
+  };
+  const wp0 = M.waypoint;
+  M.waypoint = function (m) {
+    m = m || M.tracked(); const o = m && M.cur(m);
+    if (o && o.t === 'kill' && o.spawn === 'jugg') { const z = G().zombies.find((q) => q.id === o.hid); return z ? { x: z.x, y: z.y } : o.x ? { x: o.x, y: o.y } : null; }
+    return wp0(m);
+  };
 })();
 
 // Dead Zone: Haven — full screen. Browsers only allow it from a tap, so on phones the first tap in landscape turns it on.
