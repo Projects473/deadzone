@@ -9,6 +9,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Dead Zone: Haven — a zombie survival sandbox for the browser: build a community, loot gear, and shape the story.">
 <title>Dead Zone: Haven</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/zombie-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/zombie-192.png">
+<meta name="apple-mobile-web-app-title" content="Dead Zone">
 <meta name="claude:search" content="A top-down zombie survival sandbox game playable on phones and desktops. Create a survivor, scavenge buildings, build up a home base, manage a community with needs and relationships, and take on missions that change with your choices. A mix of State of Decay, The Division and The Sims with twin-stick touch controls.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMTIxNTBmIi8+CiAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iMjU2IiByPSIxOTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmOWQyZSIgc3Ryb2tlLXdpZHRoPSIyMiIvPgogIDxwYXRoIGQ9Ik0yNTYgOTYgTDI5NiAyMTYgTDQxNiAyMTYgTDMyMCAyOTAgTDM1NiA0MTAgTDI1NiAzMzYgTDE1NiA0MTAgTDE5MiAyOTAgTDk2IDIxNiBMMjE2IDIxNiBaIiBmaWxsPSIjZmY5ZDJlIiBvcGFjaXR5PSIuMTUiLz4KICA8cGF0aCBkPSJNMTc2IDE4MCBoMTYwIGwtMTEwIDE1MiBoMTEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlOWUzZDYiIHN0cm9rZS13aWR0aD0iNDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjM1MiIgY3k9IjM1MiIgcj0iMjYiIGZpbGw9IiNiNDIyM2YiLz4KPC9zdmc+Cg==" type="image/svg+xml">
 <style>
@@ -12937,7 +12941,9 @@ DZ.DLC.register({
       <button class="btn" id="tLoad">📂 Load Game</button>
       <button class="btn" id="tCoop">👥 Co-op <small>(Beta)</small></button>
       <button class="btn" id="tDlc">🧩 DLC & Content Packs</button>
-      <button class="btn" id="tHelp">❔ How to Play</button>`;
+      <button class="btn" id="tHelp">❔ How to Play</button>
+      ${DZ.Full.installed() ? '' : '<button class="btn" id="tFull" data-fs>⛶ Full Screen</button>'}`;
+    if ($('#tFull')) $('#tFull').onclick = () => DZ.Full.toggle();
     if (latest) $('#tContinue').onclick = () => { DZ.Audio.init(); G().loadSave(DZ.Save.read(latest.slot)); };
     $('#tNew').onclick = () => { DZ.Audio.init(); UI.creator(); };
     $('#tLoad').onclick = () => UI.loadScreen();
@@ -13446,6 +13452,8 @@ DZ.DLC.register({
         <label class="lbl row between"><span>Autosave</span><label class="toggle"><input type="checkbox" data-set="autosave" ${s.autosave ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Aim assist (touch)</span><label class="toggle"><input type="checkbox" data-set="autoAim" ${s.autoAim ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Aim line</span><label class="toggle"><input type="checkbox" data-set="showAim" ${s.showAim ? 'checked' : ''}><span></span></label></label>
+        <label class="lbl row between"><span>Full screen in landscape</span><label class="toggle"><input type="checkbox" data-set="autoFull" ${s.autoFull !== false ? 'checked' : ''}><span></span></label></label>
+        ${DZ.Full.installed() ? '' : '<button class="btn sm" id="sFull" data-fs>⛶ Full screen on / off</button>'}
         <label class="lbl row between"><span>Vibration</span><label class="toggle"><input type="checkbox" data-set="vibrate" ${s.vibrate ? 'checked' : ''}><span></span></label></label>
         <label class="lbl">Volume <input type="range" min="0" max="1" step="0.05" value="${s.volume}" id="sVol"></label>
         <label class="lbl">Music <input type="range" min="0" max="1" step="0.05" value="${s.music == null ? 0.5 : s.music}" id="sMus"></label>
@@ -13477,6 +13485,7 @@ DZ.DLC.register({
     $('#sInv').onchange = (e) => { s.invertY = e.target.checked; g.saveSettings(); };
     $('#sSh').onchange = (e) => { s.shoulder = e.target.value; g.saveSettings(); };
     $('#sCam').onchange = (e) => { s.cam = e.target.value; g.saveSettings(); document.body.classList.toggle('cam-behind', s.cam === 'behind'); };
+    if ($('#sFull')) $('#sFull').onclick = () => DZ.Full.toggle();
     $('#sHelp').onclick = () => UI.help();
     $('#sQuit').onclick = () => { DZ.Save.auto(true); UI.closeMenu(); if (g.net) g.net.leave(); UI.title(); };
   };
@@ -14396,6 +14405,50 @@ DZ.DLC.register({
     paint();
   };
   DZ.Cheats = Ch;
+})();
+
+// Dead Zone: Haven — full screen. Browsers only allow it from a tap, so on phones the first tap in landscape turns it on.
+(function () {
+  const F = { paused: false }; const root = document.documentElement, G = DZ.G;
+  const el = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  F.supported = () => !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (root.requestFullscreen || root.webkitRequestFullscreen));
+  const app = ['fullscreen', 'standalone'].some((m) => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true; // read once: normal full screen matches this too
+  F.installed = () => app;
+  F.on = () => !!el();
+  // screen.orientation ignores the on-screen keyboard, which can make a portrait page look wide
+  F.landscape = () => { const o = screen.orientation && screen.orientation.type; return o ? o.startsWith('landscape') : matchMedia('(orientation: landscape)').matches; };
+  let byUs = false;
+  F.enter = async function () {
+    if (!F.supported() || el()) return el() !== null;
+    try { await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); return true; } catch (e) { return false; }
+  };
+  F.exit = async function () { if (!el()) return; byUs = true; try { await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch (e) { byUs = false; } };
+  F.toggle = async function () {
+    if (el()) { F.paused = true; return F.exit(); }
+    F.paused = false; if (!(await F.enter())) F.help();
+  };
+  F.help = function () {
+    const framed = window.self !== window.top;
+    DZ.UI.modal(`<h2>⛶ Full screen</h2><p>This browser doesn't let web pages go full screen here.</p>${framed ? '<p>Open the game from its own web address, not inside another page, and try again.</p>' : ''}
+      <p><b>iPhone:</b> open the game in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. Start it from the new icon and it runs without the browser bars.</p>
+      <button class="btn primary" id="mClose">OK</button>`);
+    document.getElementById('mClose').onclick = DZ.UI.closeModal;
+  };
+  const auto = (e) => {
+    if (G.settings.autoFull === false || F.paused || el() || !DZ.Input.isTouch() || F.installed() || !F.supported() || !F.landscape()) return;
+    if (e.target && e.target.closest && e.target.closest('input, select, textarea, [data-fs]')) return;
+    F.enter();
+  };
+  window.addEventListener('touchend', auto, { capture: true, passive: true });
+  window.addEventListener('click', auto, true);
+  const changed = () => {
+    if (!el() && !byUs && F.landscape()) F.paused = true; // left with the back gesture: don't fight it until the phone is turned again
+    byUs = false; setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+  };
+  document.addEventListener('fullscreenchange', changed); document.addEventListener('webkitfullscreenchange', changed);
+  const turned = () => { if (!F.landscape()) { F.paused = false; if (DZ.Input.isTouch()) F.exit(); } };
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', turned); else window.addEventListener('orientationchange', () => setTimeout(turned, 100));
+  DZ.Full = F;
 })();
 
 </script>
