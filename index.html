@@ -3254,7 +3254,7 @@ window.DZ = window.DZ || {};
   // measure a character once so every sheet stands at a sensible size
   function sizeOf(cid) {
     if (sizes[cid]) return sizes[cid]; const C = DZ.Pack.CH[cid], cv2 = document.createElement('canvas'); cv2.width = C.w; cv2.height = C.h; const x = cv2.getContext('2d', { willReadFrequently: true });
-    DZ.Pack.drawFrame(x, cid, 'idle', 0, 0, false, C.ax, C.ay, { noOutline: true }); const d = x.getImageData(0, 0, C.w, C.h).data; let y0 = C.h, y1 = 0; for (let j = 0; j < C.h; j++) for (let i = 0; i < C.w; i++) if (d[(j * C.w + i) * 4 + 3] > 0) { if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    DZ.Pack.drawFrame(x, cid, 'idle', 0, 0, false, C.ax, C.ay, { noOutline: true, raw: 1 }); const d = x.getImageData(0, 0, C.w, C.h).data; let y0 = C.h, y1 = 0; for (let j = 0; j < C.h; j++) for (let i = 0; i < C.w; i++) if (d[(j * C.w + i) * 4 + 3] > 0) { if (j < y0) y0 = j; if (j > y1) y1 = j; }
     return (sizes[cid] = Math.max(12, y1 - y0 + 1));
   }
   const gunImg = (key) => { if (guns[key] !== undefined) return guns[key]; const u = DZ.Pack && DZ.Pack.icon && DZ.Pack.icon(key); if (!u) return (guns[key] = null); const im = new Image(); im.src = u; return (guns[key] = im); };
@@ -4474,7 +4474,7 @@ DZ.DLC.register({
 (function () {
   const U = DZ.U, W = DZ.World, D = DZ.Data, TS = U.TILE;
   const RP = {}; let P;
-  let cv, ctx, buf, bx, lightC, lx, S = 3, iw = 320, ih = 180, bw = 380, dpr = 1;
+  let cv, ctx, buf, bx, lightC, lx, gbuf = null, gx = null, bufx = null, S = 3, Q = 1, iw = 320, ih = 180, bw = 380, dpr = 1;
   const FTOP = 1; // flat, straight-on view (no slant)
   const YP = 1;
   let leadX = 0, leadY = 0; let camX = 0, camY = 0, camInit = false, last = 0, t = 0, vig = null;
@@ -4504,7 +4504,7 @@ DZ.DLC.register({
 
   RP.init = function (canvas) {
     DZ.Pixel.init(); P = DZ.Pixel; cv = canvas; ctx = cv.getContext('2d');
-    buf = P.cv(10, 10); bx = buf.getContext('2d'); lightC = P.cv(10, 10); lx = lightC.getContext('2d');
+    buf = P.cv(10, 10); bufx = bx = buf.getContext('2d'); { const st0 = bx.setTransform.bind(bx); bx.setTransform = (a, b, c2, d, e, f) => st0(a * Q, b * Q, c2 * Q, d * Q, Math.round(e * Q), Math.round(f * Q)); } lightC = P.cv(10, 10); lx = lightC.getContext('2d');
     RP.resize(); window.addEventListener('resize', RP.resize); RP.ok = true; return true;
   };
   RP.resize = function () {
@@ -4516,7 +4516,7 @@ DZ.DLC.register({
     const close = fit(9.5), normal = Math.max(2, Math.min(fit(12.5), close - 1)), far = Math.max(2, Math.min(fit(16.5), normal - 1));
     S = { close, far }[DZ.G.settings.pxView] || normal;
     iw = Math.ceil(cv.width / S); ih = Math.ceil(cv.height / S); bw = Math.ceil(iw / FTOP) + 4;
-    buf.width = bw; buf.height = ih; lightC.width = bw; lightC.height = ih; bx.imageSmoothingEnabled = false;
+    Q = DZ.HD.on() ? (S % 2 ? S : 2) : 1; { const own = CanvasRenderingContext2D.prototype.setTransform; delete ctx.setTransform; if (Q === S && Q > 1) { bx = ctx; ctx.setTransform = function (a, b, c2, d, e, f) { if (ctx._dev) own.call(ctx, a, b, c2, d, e, f); else own.call(ctx, a * Q, b * Q, c2 * Q, d * Q, Math.round((e - 2) * Q), Math.round(f * Q)); }; } else bx = bufx; } buf.width = bx === ctx ? 2 : bw * Q; buf.height = bx === ctx ? 2 : ih * Q; lightC.width = bw; lightC.height = ih; bx.imageSmoothingEnabled = false;
     // soft vignette: draws the eye to the middle of the screen
     vig = P.cv(cv.width, cv.height); { const v = vig.getContext('2d'), R = Math.hypot(cv.width, cv.height) / 2, g = v.createRadialGradient(cv.width / 2, cv.height / 2, R * 0.45, cv.width / 2, cv.height / 2, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(6,10,14,0.38)'); v.fillStyle = g; v.fillRect(0, 0, cv.width, cv.height); }
   };
@@ -4577,16 +4577,18 @@ DZ.DLC.register({
   }
 
   // ---------- main draw
+  const c0 = () => bx, sn = (v) => Math.round(v * Q) / Q;
   RP.draw = function (G) {
     const now = performance.now(); const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now; t += dt;
     const p = G.player; if (!p) return;
     const tx = p.x / 2, ty = p.y / 2;
     // the camera sits on the player's own pixel, so the hero never wobbles against the world
     { const v = p.inCar, k = Math.min(1, dt * 2.2); leadX += ((v ? Math.cos(v.angle) * v.speed * 0.11 : 0) - leadX) * k; leadY += ((v ? Math.sin(v.angle) * v.speed * 0.07 : 0) - leadY) * k; if (!v && Math.abs(leadX) + Math.abs(leadY) < 1) leadX = leadY = 0; } // look ahead while driving
-    camX = Math.round(tx) + Math.round(leadX); camY = Math.round(ty) + Math.round(leadY); camInit = true;
+    camX = Math.round((tx + leadX) * Q) / Q; camY = Math.round((ty + leadY) * Q) / Q; ctx._dev = 0; DZ.HD.world = c0(); DZ.HD.sun = null; DZ.HD.frame(); camInit = true;
     const ox = camX - Math.round(bw / 2), oy = camY - Math.round(ih * 0.6); OX = ox; OY = oy;
-    const c = bx; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1a2420'; c.fillRect(0, 0, bw, ih);
-    c.setTransform(1, 0, 0, 1, -ox, -oy);
+    const gox = Math.floor(ox), goy = Math.floor(oy); let c = bx; if (Q > 1) { if (!gbuf) { gbuf = P.cv(10, 10); gx = gbuf.getContext('2d', { alpha: false }); } if (gbuf.width !== bw + 1 || gbuf.height !== ih + 1) { gbuf.width = bw + 1; gbuf.height = ih + 1; } gx.imageSmoothingEnabled = false; c = gx; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1a2420'; c.fillRect(0, 0, bw + 1, ih + 1);
+    c.setTransform(1, 0, 0, 1, Q > 1 ? -gox : -ox, Q > 1 ? -goy : -oy);
     const t0x = Math.floor(ox / 16) - 1, t0y = Math.floor(oy / 16) - 1, t1x = Math.ceil((ox + bw) / 16) + 1, t1y = Math.ceil((oy + ih) / 16) + 3;
     const T = W.T; const ptx = Math.floor(p.x / TS), pty = Math.floor(p.y / TS);
     const inside = W.buildings.find((b) => ptx >= b.x && ptx < b.x + b.w && pty >= b.y && pty < b.y + b.h && !p.inCar) || null;
@@ -4649,6 +4651,7 @@ DZ.DLC.register({
     const base = W.base;
     for (const k in base.slots) { const s2 = base.slots[k]; const lvl = k === 'locker' ? 1 : G.state.facilities[k] || 0; const X = s2.x / 2, Y = s2.y / 2; if (P.packed && (inside || k === 'garden')) continue; c.fillStyle = lvl ? '#c8b898' : 'rgba(200,190,160,0.45)'; c.fillRect(X - 12, Y - 10, 24, 20); c.fillStyle = lvl ? '#a89878' : 'rgba(160,150,120,0.5)'; c.fillRect(X - 12, Y + 8, 24, 2); }
 
+    if (Q > 1) { c = bx; c.setTransform(1, 0, 0, 1, -ox, -oy); c.imageSmoothingEnabled = false; c.globalAlpha = 1; c.drawImage(gbuf, gox, goy); }
     // ---------- objects, sorted by y
     const objs = [];
     const add = (y, fn) => objs.push({ y, fn });
@@ -4681,7 +4684,7 @@ DZ.DLC.register({
     // characters
     const walker = (e, sheet, y, extra) => add(y, () => {
       if (e.kind === 'person' && DZ.Life.draw(c, e, t, ellipseImg)) return;
-      const X = Math.round(e.x / 2), Y = Math.round(e.y / 2); const d = dirOf(e.angle || 0); const f = frameOf(e);
+      const X = sn(e.x / 2), Y = sn(e.y / 2); const d = dirOf(e.angle || 0); const f = frameOf(e);
       c.drawImage(ellipseImg(14, 5, 0.34), X - 7, Y + 4);
       const blink = e.hitT > 0 && Math.floor(t * 30) % 2 === 0; const ph = phaseOf(e);
       if (!(DZ.Pack && DZ.Pack.CH && DZ.Pack.drawChar(c, e, X, Y + 7, d, ph.mv, ph.d, t, blink))) c.drawImage(blink ? sheet.w : sheet.c, f * 18, d * 26, 18, 26, X - 9, Y - 18, 18, 26);
@@ -4696,7 +4699,8 @@ DZ.DLC.register({
     // corpses (zombies that just fell)
     for (const [z, info] of seenZ) if (z.hp <= 0 || !G.zombies.includes(z)) { seenZ.delete(z); if (z.hp <= 0) corpses.push({ ...info, t: 0, sheet: P.walkSheet(info.app || { skin: 1 }, { zombie: true, type: info.type }) }); }
     for (let i = corpses.length - 1; i >= 0; i--) { const k = corpses[i]; k.t += dt; if (k.t > 4) { corpses.splice(i, 1); continue; } const X = k.x / 2, Y = k.y / 2; const nD = k.cid ? DZ.Pack.deathFrames(k.cid) : 0; if (nD) { add(Y - 4, () => DZ.Pack.drawFrame(c, k.cid, 'death', Math.min(nD - 1, Math.floor(k.t * 12)), 0, Math.cos(k.a || 0) < 0, X, Y + 7, { alpha: k.t > 3 ? 4 - k.t : 1, scale: k.sc })); continue; } add(Y - 4, () => { c.save(); c.globalAlpha = k.t > 3 ? 4 - k.t : 1; c.translate(Math.round(X), Math.round(Y)); c.rotate(Math.min(1, k.t * 5) * Math.PI / 2); c.drawImage(k.sheet.c, 0, 0, 18, 26, -9, -18, 18, 26); c.restore(); }); }
-    objs.sort((a, b) => a.y - b.y); for (const o of objs) o.fn();
+    if (rich && !inside) DZ.HD.sun = sunS;
+    objs.sort((a, b) => a.y - b.y); for (const o of objs) o.fn(); DZ.HD.sun = null;
 
     // inside a building: everything outside goes dark (separate-room feel)
     if (inside) { c.fillStyle = '#0c0c10'; const X0 = inside.x * 16, Y0 = inside.y * 16, X1 = (inside.x + inside.w) * 16, Y1 = (inside.y + inside.h) * 16 + 2; c.fillRect(ox - 4, oy - 4, X0 - ox + 4, ih + 8); c.fillRect(X1, oy - 4, ox + bw - X1 + 4, ih + 8); c.fillRect(X0, oy - 4, X1 - X0, Y0 - oy + 4); c.fillRect(X0, Y1, X1 - X0, oy + ih - Y1 + 8); }
@@ -4730,8 +4734,8 @@ DZ.DLC.register({
     { const wt = DZ.Weather.type(); drawMotes(c, ox, oy, dark, dt, inside || !(wt === 'clear' || wt === 'cloudy' || wt === 'heat') || DZ.Weather.season() === 3); }
     if (!inside) DZ.Weather.draw(c, bw, ih, ox, oy, G.paused ? 0 : dt);
     // ---------- upscale with the perspective tilt
-    const out = ctx; out.imageSmoothingEnabled = false; out.setTransform(1, 0, 0, 1, 0, 0);
-    out.drawImage(buf, 2, 0, iw, ih, 0, 0, iw * S, ih * S);
+    const out = ctx; out.imageSmoothingEnabled = false; ctx._dev = 1; out.setTransform(1, 0, 0, 1, 0, 0);
+    if (bx !== ctx) out.drawImage(buf, 2 * Q, 0, iw * Q, ih * Q, 0, 0, iw * S, ih * S);
     if (vig) { if (rich) out.globalAlpha = 0.45; out.drawImage(vig, 0, 0); out.globalAlpha = 1; }
     overlay(G, out, ox, oy, inside);
   };
@@ -5104,11 +5108,12 @@ DZ.DLC.register({
     const C = Pack.CH[cid]; if (!C) return null; size = size || 64;
     const dir = C.dirs === 4 ? (view === 'back' ? 3 : 0) : 0, flip = C.dirs === 1 && view === 'front';
     // measure the idle frame's real pixels, then scale it up to fill the box
-    const t = cv(C.w, C.h), tx = t.getContext('2d'); Pack.drawFrame(tx, cid, 'idle', 0, dir, flip, flip ? C.w - C.ax : C.ax, C.ay, {});
+    const t = cv(C.w, C.h), tx = t.getContext('2d'); Pack.drawFrame(tx, cid, 'idle', 0, dir, flip, flip ? C.w - C.ax : C.ax, C.ay, { raw: 1 });
     const d = tx.getImageData(0, 0, C.w, C.h).data; let x0 = C.w, y0 = C.h, x1 = 0, y1 = 0;
     for (let j = 0; j < C.h; j++) for (let i = 0; i < C.w; i++) if (d[(j * C.w + i) * 4 + 3] > 0) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1; const sc = Math.max(1, Math.floor(Math.min((size - 4) / bw, (size - 2) / bh)));
-    const c = cv(size, size), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const Z = DZ.HD && DZ.HD.on() ? 4 : 1, c = cv(size * Z, size * Z), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(Z, Z);
+    if (Z > 1) { const ax = flip ? C.w - C.ax : C.ax; Pack.drawFrame(x, cid, 'idle', 0, dir, flip, Math.round((size - bw * sc) / 2) + (ax - x0) * sc, size - 1 - bh * sc + (C.ay - y0) * sc, { scale: sc }); return c; }
     x.drawImage(t, x0, y0, bw, bh, Math.round((size - bw * sc) / 2), size - 1 - bh * sc, bw * sc, bh * sc);
     return c;
   };
@@ -13870,6 +13875,7 @@ DZ.DLC.register({
         <label class="lbl">Music <input type="range" min="0" max="1" step="0.05" value="${s.music == null ? 0.5 : s.music}" id="sMus"></label>
         ${s.gfx === 'px' ? `<label class="lbl">View distance <select id="sView"><option value="close" ${s.pxView === 'close' ? 'selected' : ''}>Close (big characters)</option><option value="normal" ${s.pxView === 'normal' ? 'selected' : ''}>Normal</option><option value="far" ${!s.pxView || s.pxView === 'far' ? 'selected' : ''}>Far (see more of the map)</option></select></label>` : `<label class="lbl">Zoom <input type="range" min="0.6" max="1.6" step="0.05" value="${s.zoom}" id="sZoom"></label>`}
         <label class="lbl row between"><span>Bright graphics (off = classic look)</span><label class="toggle"><input type="checkbox" data-set="bright" ${s.bright !== false ? 'checked' : ''}><span></span></label></label>
+        <label class="lbl row between"><span>Smooth characters (off = original pixels)</span><label class="toggle"><input type="checkbox" data-set="hdChars" ${s.hdChars !== false ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Season colours (off = always green)</span><label class="toggle"><input type="checkbox" data-set="seasonLook" ${s.seasonLook !== false ? 'checked' : ''}><span></span></label></label>
         <label class="lbl">Zombies roaming <select id="sZom">${[['few', 'Few'], ['normal', 'Normal'], ['many', 'Many']].map(([k, n]) => `<option value="${k}" ${(s.zAmt || 'normal') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="lbl">Graphics <select id="sGfx"><option value="px" ${s.gfx === 'px' ? 'selected' : ''}>Pixel (classic handheld)</option><option value="3d" ${s.gfx === '3d' ? 'selected' : ''}>3D</option><option value="2d" ${s.gfx === '2d' ? 'selected' : ''}>2D simple (fastest)</option></select></label>
@@ -13887,7 +13893,7 @@ DZ.DLC.register({
     $('#sExport').onclick = () => DZ.Save.exportSlot(null);
     $('#sLoadAuto').onclick = () => { const d = DZ.Save.read('auto'); if (d) UI.confirm('Load the autosave?', () => { UI.closeMenu(); g.loadSave(d); }); };
     $('#sCoop').onclick = () => UI.coopScreen();
-    body.querySelectorAll('[data-set]').forEach((c) => (c.onchange = () => { s[c.dataset.set] = c.checked; g.saveSettings(); }));
+    body.querySelectorAll('[data-set]').forEach((c) => (c.onchange = () => { s[c.dataset.set] = c.checked; g.saveSettings(); if (c.dataset.set === 'hdChars') window.dispatchEvent(new Event('resize')); }));
     $('#sVol').oninput = (e) => { s.volume = +e.target.value; g.saveSettings(); };
     $('#sMus').oninput = (e) => { s.music = +e.target.value; g.saveSettings(); };
     if ($('#sZoom')) $('#sZoom').oninput = (e) => { s.zoom = +e.target.value; g.saveSettings(); };
@@ -13914,10 +13920,12 @@ DZ.DLC.register({
       <div class="cols"><div class="col"><h3>Gear</h3>${S.trader.map((it, i) => UI.itemCard(it, `<button class="btn sm primary" data-buy="${i}">Buy ⭐${Math.round(it.price * pm)}</button>`)).join('') || '<p class="dim">Sold out until tomorrow.</p>'}
         <h3>Supplies <small class="dim">(sent to base storage)</small></h3><div class="row wrap">${Object.entries(B.RES_PRICE).map(([r, v]) => `<button class="btn sm" data-res="${r}">${D.RES_ICON[r]} ${r} ⭐${Math.round(v * pm)}</button>`).join('')}</div>
         <button class="btn sm" id="tAmmo">🔫 30 rounds ⭐${Math.round(12 * pm)}</button></div>
-      <div class="col"><h3>Sell</h3>${sellable.map((it) => UI.itemCard(it, `<button class="btn sm" data-sell="${it.uid}">Sell ⭐${8 * (it.rarity + 1)}</button>`)).join('') || '<p class="dim">Nothing to sell.</p>'}</div></div>`;
+      <div class="col"><h3>Sell</h3>${sellable.length > 1 ? '<button class="btn sm" id="tMany">Sell several at once</button>' : ''}${sellable.map((it) => UI.itemCard(it, `<button class="btn sm" data-sell="${it.uid}">Sell ⭐${8 * (it.rarity + 1)}</button>`)).join('') || '<p class="dim">Nothing to sell.</p>'}</div></div>`;
     body.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { const it = S.trader[+b.dataset.buy]; const c = Math.round(it.price * pm); if (S.influence < c) return UI.toast('Not enough influence', 'warn'); S.influence -= c; S.trader.splice(+b.dataset.buy, 1); delete it.price; E.addToPack(p, it); S.rep.enclave = Math.min(100, S.rep.enclave + 1); UI.renderMenu(); }));
-    body.querySelectorAll('[data-res]').forEach((b) => (b.onclick = () => { const c = Math.round(B.RES_PRICE[b.dataset.res] * pm); if (S.influence < c) return UI.toast('Not enough influence', 'warn'); S.influence -= c; S.res[b.dataset.res]++; UI.renderMenu(); }));
-    $('#tAmmo').onclick = () => { const c = Math.round(12 * pm); if (S.influence < c) return UI.toast('Not enough influence', 'warn'); S.influence -= c; p.ammo += 30; UI.renderMenu(); };
+    const many = (c, title, note, ok) => { if (S.influence < c) return UI.toast('Not enough influence', 'warn'); UI.askQty({ title, max: Math.min(99, S.influence / c), total: (n) => c * n, note: (n) => `${note(n)} · ⭐${S.influence - c * n} left`, verb: 'Buy', ok: (n) => { S.influence -= c * n; ok(n); } }); };
+    body.querySelectorAll('[data-res]').forEach((b) => (b.onclick = () => { const k = b.dataset.res; many(Math.round(B.RES_PRICE[k] * pm), `${D.RES_ICON[k]} Buy ${k}`, (n) => `Haven will have ${S.res[k] + n}`, (n) => { S.res[k] += n; }); }));
+    $('#tAmmo').onclick = () => many(Math.round(12 * pm), '🔫 Buy ammo (packs of 30)', (n) => `${n * 30} rounds`, (n) => { p.ammo += 30 * n; });
+    if ($('#tMany')) $('#tMany').onclick = () => UI.askGear(sellable, (it) => 8 * (it.rarity + 1), (l) => { for (const it of l) { p.pack.splice(p.pack.indexOf(it), 1); S.influence += 8 * (it.rarity + 1); } });
     body.querySelectorAll('[data-sell]').forEach((b) => (b.onclick = () => { const i = p.pack.findIndex((x) => x.uid === b.dataset.sell); if (i < 0) return; const it = p.pack.splice(i, 1)[0]; S.influence += 8 * (it.rarity + 1); UI.renderMenu(); }));
   };
 
@@ -14088,7 +14096,7 @@ DZ.DLC.register({
   };
   G.populate = function () {
     // initial infected spread across the map
-    for (let i = 0; i < Math.round(80 * ({ few: 0.55, many: 2 }[G.settings.zAmt] || 1)); i++) {
+    for (let i = 0; i < Math.round(120 * ({ few: 0.55, many: 2 }[G.settings.zAmt] || 1)); i++) {
       const x = U.rand(4, W.w - 4) * TS, y = U.rand(4, W.h - 4) * TS;
       if (!W.walkP(x, y) || W.blocked(x, y, 12) || W.isSafe(W.zoneAt(x, y)) || U.dist(x, y, W.base.cx, W.base.cy) < W.base.r + 200) continue;
       E.spawnZombie(G.zombieType(x, y), x, y);
@@ -14681,16 +14689,16 @@ DZ.DLC.register({
     for (let i = G.zombies.length - 1; i >= 0; i--) {
       const z = G.zombies[i]; const d = U.dist(z.x, z.y, p.x, p.y);
       if (d > 1700 && !z.horde && z.heart === null && z.state !== 'chase' && !G.netKeep(z)) { G.zombies.splice(i, 1); continue; }
-      if (d < 1100) near++;
+      if (d < 1000) near++;
     }
     let more = DZ.Life.crowd(zone, near); for (let k = 0; k < 6 && more > 0; k++) {
-      const a = Math.random() * Math.PI * 2, d = U.rand(650, 1050);
+      const a = Math.random() * Math.PI * 2, d = U.rand(620, 900);
       const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
       if (!W.walkP(x, y) || W.blocked(x, y, 13)) continue;
       const zn = W.zoneAt(x, y); if (W.isSafe(zn)) continue;
       if (U.dist(x, y, W.base.cx, W.base.cy) < W.base.r + 250) continue;
       if (S.outposts.some((bi) => U.dist(x, y, W.buildings[bi].cx, W.buildings[bi].cy) < 320)) continue;
-      E.spawnZombie(G.zombieType(x, y), x, y); more--;
+      { const near2 = Math.random() < 0.6 && W.randomWalkNear(p.x, p.y, 420, 20); E.spawnZombie(G.zombieType(x, y), x, y, near2 ? { state: 'investigate', goal: { x: near2.x, y: near2.y } } : undefined); } more--;
     }
     // Vulture camps
     for (const c of W.camps) {
@@ -15193,10 +15201,14 @@ DZ.DLC.register({
         <div class="facs">${D.RES.filter((r) => !F[f].sells[r]).map((r) => `<div class="fac"><div class="ficon">${D.RES_ICON[r]}</div><div class="grow"><b>${r}</b>${F[f].wants[r] ? ' <small class="gold">in demand</small>' : ''}<br><small class="dim">wants ${X.dem[r]} more · Haven has ${s.res[r]}</small></div><button class="btn sm" data-ts="${r}" ${X.dem[r] > 0 && s.res[r] > 0 ? '' : 'disabled'}>Sell ⭐${T.sellPrice(f, r)}</button></div>`).join('')}</div>
         <h3>Items</h3><div class="row wrap">${Object.entries(CONS[f]).map(([c, v]) => `<button class="btn sm" data-tc="${c}" ${X.cons[c] > 0 ? '' : 'disabled'}>${D.CONSUMABLES[c].icon} ${D.CONSUMABLES[c].name} ×${X.cons[c]} ⭐${rnd(v * pm)}</button>`).join('')}</div></div>
       <div class="col">${site.town ? `<h3>Gear</h3>${X.gear.map((it, i) => UI.itemCard(it, `<button class="btn sm primary" data-tg="${i}">Buy ⭐${rnd(it.price * pm)}</button>`)).join('') || '<p class="dim">Sold out until tomorrow.</p>'}
-        <h3>Sell gear</h3>${sellable.map((it) => UI.itemCard(it, `<button class="btn sm" data-tx="${it.uid}">Sell ⭐${worth(it)}</button>`)).join('') || '<p class="dim">Nothing to sell.</p>'}` : `<p class="dim">For gear and talks, go to ${esc(W.site(F[f].home).name)}.</p>`}</div></div>`;
+        <h3>Sell gear</h3>${sellable.length > 1 ? '<button class="btn sm" id="twMany">Sell several at once</button>' : ''}${sellable.map((it) => UI.itemCard(it, `<button class="btn sm" data-tx="${it.uid}">Sell ⭐${worth(it)}</button>`)).join('') || '<p class="dim">Nothing to sell.</p>'}` : `<p class="dim">For gear and talks, go to ${esc(W.site(F[f].home).name)}.</p>`}</div></div>`;
     const on = (k, fn) => body.querySelectorAll(`[data-${k}]`).forEach((b) => (b.onclick = () => { fn(b.dataset[k]); UI.renderMenu(); }));
-    on('tb', (r) => T.buyRes(f, r)); on('ts', (r) => T.sellRes(f, r));
-    on('tc', (c) => { if (X.cons[c] > 0 && spend(rnd(CONS[f][c] * pm))) { X.cons[c]--; E.addToPack(p, { kind: 'cons', id: c, n: 1 }); goodwill(f); } });
+    const ask = (k, fn) => body.querySelectorAll(`[data-${k}]`).forEach((b) => (b.onclick = () => fn(b.dataset[k])));
+    const buy = (title, unit, stock, note, ok) => { if (!(stock > 0)) return UI.toast('Sold out until tomorrow', 'warn'); if (s.influence < unit) return UI.toast('Not enough influence', 'warn'); UI.askQty({ title, max: Math.min(stock, s.influence / unit), total: (n) => unit * n, note: (n) => `${note(n)} · ⭐${s.influence - unit * n} left`, verb: 'Buy', ok: (n) => { if (s.influence < unit * n) return; s.influence -= unit * n; ok(n); for (let i = 0; i < n; i++) goodwill(f); } }); };
+    ask('tb', (r) => buy(`${D.RES_ICON[r]} Buy ${r}`, T.buyPrice(f, r), X.stock[r], (n) => `Haven will have ${s.res[r] + n}`, (n) => { X.stock[r] -= n; s.res[r] += n; }));
+    ask('ts', (r) => { const pay = (n) => { const d0 = X.dem[r]; let t = 0; for (let i = 0; i < n; i++) { t += T.sellPrice(f, r); X.dem[r]--; } X.dem[r] = d0; return t; }; UI.askQty({ title: `${D.RES_ICON[r]} Sell ${r}`, max: Math.min(X.dem[r], s.res[r]), total: pay, note: (n) => `Haven keeps ${s.res[r] - n}${n > 1 ? ' · they pay a little less for each one' : ''}`, verb: 'Sell', ok: (n) => { s.influence += pay(n); X.dem[r] -= n; s.res[r] -= n; for (let i = 0; i < n; i++) goodwill(f); } }); });
+    ask('tc', (c) => buy(`${D.CONSUMABLES[c].icon} Buy ${D.CONSUMABLES[c].name}`, rnd(CONS[f][c] * pm), X.cons[c], (n) => `You carry ${p.pack.filter((q) => q.kind === 'cons' && q.id === c).reduce((q, v) => q + v.n, 0)} now`, (n) => { X.cons[c] -= n; E.addToPack(p, { kind: 'cons', id: c, n }); }));
+    if (body.querySelector('#twMany')) body.querySelector('#twMany').onclick = () => UI.askGear(sellable, worth, (l) => { for (const it of l) s.influence += worth(p.pack.splice(p.pack.indexOf(it), 1)[0]); });
     on('tg', (i) => { const it = X.gear[+i]; if (!it || !spend(rnd(it.price * pm))) return; X.gear.splice(+i, 1); delete it.price; E.addToPack(p, it); goodwill(f); });
     on('tx', (u) => { const i = p.pack.findIndex((x) => x.uid === u); if (i >= 0) S().influence += worth(p.pack.splice(i, 1)[0]); });
   };
@@ -15941,22 +15953,23 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
   // --- poses
   const pose = (e) => (e === G.player ? X.me && (X.me.spot || { px: Math.round(e.x / 2), py: Math.round(e.y / 2) + 7, pose: { fun: 'sit', fire: 'sit', sleep: 'roll', eat: 'eatup' }[X.me.act] || X.me.act, dir: null }) : e.kind === 'person' && !e.follower && e.ai && e.ai.phase === 'do' && !e.aiming && e.ai.spot ? e.ai.spot : null);
   X.sy = (e) => { const s = e.kind === 'person' && K() && K().CH && pose(e); return s ? s.py - 7 + (s.pose === 'sleep' ? 6 : s.pose === 'tower' ? 26 : s.pose === 'guitar' || s.pose === 'sit' ? 3 : 0) : e.y / 2; };
-  const tmp = cv(96, 96), tx = tmp.getContext('2d'); tx.imageSmoothingEnabled = false; const tops = {};
+  const HR = 4, tmp = cv(96 * HR, 96 * HR), tx = tmp.getContext('2d', { willReadFrequently: true }); tx.imageSmoothingEnabled = false; tx.setTransform(HR, 0, 0, HR, 0, 0);
+  const blit = (c, a, b, w, h, x, y, W2, H2) => { c.imageSmoothingEnabled = true; c.drawImage(tmp, a * HR, b * HR, w * HR, h * HR, x, y, W2, H2); c.imageSmoothingEnabled = false; }; const tops = {};
   function frame(e, anim, n, dir) { // the character on its own small canvas, feet at 48,80
     const P = K(); let cid = P.charOf(e), C = cid && P.CH[cid]; if (!C) return null; let face = dir === 1;
     if (!C.rows[anim]) { const a = C.kind === 'doll' && DZ.Doll ? DZ.Doll.actCidOf(e, anim) : null; if (a && P.CH[a] && P.CH[a].rows[anim]) { cid = a; C = P.CH[a]; } else anim = 'idle'; }
     tx.clearRect(0, 0, 96, 96); P.drawFrame(tx, cid, anim, n % C.rows[anim].n, C.dirs === 4 || C.rows[anim].y.length > 1 ? dir : 0, C.dirs !== 4 && face, 48, 80, { scale: P.scaleOf(e) });
-    if (tops[cid] == null) { const d = tx.getImageData(0, 0, 96, 96).data; let y = 40; out: for (let j = 0; j < 96; j++) for (let i = 0; i < 96; i++) if (d[(j * 96 + i) * 4 + 3] > 60) { y = j; break out; } tops[cid] = y; } return tops[cid];
+    if (tops[cid] == null) { const d = tx.getImageData(0, 0, 96 * HR, 96 * HR).data; let y = 40; out: for (let j = 0; j < 96; j++) for (let i = 0; i < 96; i++) if (d[(j * HR * 96 * HR + i * HR) * 4 + HR * 2 + 3] > 60 || d[((j * HR + 2) * 96 * HR + i * HR) * 4 + 11] > 60) { y = j; break out; } tops[cid] = y; } return tops[cid];
   }
   const Z3 = [[0, 0, 4, 1], [2, 1, 1, 1], [1, 2, 1, 1], [0, 3, 4, 1]];
   const note = (c, x, y, col) => px(c, col, [[x + 2, y, 1, 5], [x, y + 4, 3, 2], [x + 3, y, 2, 1]]);
   X.draw = function (c, e, t, shadow) {
     if (e.kind !== 'person') return false; const s = pose(e); if (!s || !K() || !K().CH) return false; const seed = (e.id ? String(e.id).length * 7 + String(e.id).charCodeAt(String(e.id).length - 1) : 0) % 10, tt = t + seed * 0.7; const A = s.px, Bt = s.py, P = s.pose; const d = s.dir == null ? (Math.abs(Math.cos(e.angle)) > 0.7 ? (Math.cos(e.angle) < 0 ? 1 : 2) : Math.sin(e.angle) < 0 ? 3 : 0) : s.dir;
-    const whole = (anim, n, dir, up) => { const top = frame(e, anim, n, dir); if (top == null) return false; c.drawImage(tmp, A - 48, Bt - 80 - (up || 0)); return true; };
-    const sit = (dir) => { const top = frame(e, 'idle', Math.floor(tt * 4), dir); if (top == null) return false; c.drawImage(tmp, 0, 0, 96, 73, A - 48, Bt - 80 + 3, 96, 73); c.drawImage(tmp, 0, 77, 96, 5, A - 48, Bt - 4, 96, 5); return true; };
+    const whole = (anim, n, dir, up) => { const top = frame(e, anim, n, dir); if (top == null) return false; blit(c, 0, 0, 96, 96, A - 48, Bt - 80 - (up || 0), 96, 96); return true; };
+    const sit = (dir) => { const top = frame(e, 'idle', Math.floor(tt * 4), dir); if (top == null) return false; blit(c, 0, 0, 96, 73, A - 48, Bt - 80 + 3, 96, 73); blit(c, 0, 77, 96, 5, A - 48, Bt - 4, 96, 5); return true; };
     if (P === 'sleep' || P === 'roll') { const top = frame(e, 'idle', 0, 0); if (top == null) return false; const im = P === 'sleep' && DZ.Pack.fspr && DZ.Pack.fspr('Single Bed'); const by = Bt - 26, br = Math.sin(tt * 1.7) > 0 ? 1 : 0;
-      if (P === 'roll') { const col = ['#4a7a5a', '#a8583c', '#4a6aa0', '#8a6a9a', '#a88a3c'][seed % 5]; px(c, 'rgba(20,16,24,.35)', [[A - 9, by + 3, 19, 24]]); px(c, '#d8ccb0', [[A - 8, by + 1, 16, 9]]); c.drawImage(tmp, 30, top, 36, 14, A - 18, by, 36, 14); px(c, '#20182a', [[A - 9, by + 12 - br, 18, 15 + br]]); px(c, col, [[A - 8, by + 13 - br, 16, 13 + br]]); px(c, 'rgba(255,255,255,.3)', [[A - 8, by + 13 - br, 16, 2]]); px(c, 'rgba(0,0,0,.15)', [[A - 8, by + 19, 16, 1], [A - 8, by + 23, 16, 1]]); }
-      else { c.drawImage(tmp, 30, top, 36, 15, A - 18, by - 1, 36, 15); if (im) { c.drawImage(im, 0, 13, 19, 13, A - 10, by + 12 - br, 19, 14 + br); px(c, 'rgba(255,255,255,.22)', [[A - 7, by + 14 - br, 13, 2]]); } }
+      if (P === 'roll') { const col = ['#4a7a5a', '#a8583c', '#4a6aa0', '#8a6a9a', '#a88a3c'][seed % 5]; px(c, 'rgba(20,16,24,.35)', [[A - 9, by + 3, 19, 24]]); px(c, '#d8ccb0', [[A - 8, by + 1, 16, 9]]); blit(c, 30, top, 36, 14, A - 18, by, 36, 14); px(c, '#20182a', [[A - 9, by + 12 - br, 18, 15 + br]]); px(c, col, [[A - 8, by + 13 - br, 16, 13 + br]]); px(c, 'rgba(255,255,255,.3)', [[A - 8, by + 13 - br, 16, 2]]); px(c, 'rgba(0,0,0,.15)', [[A - 8, by + 19, 16, 1], [A - 8, by + 23, 16, 1]]); }
+      else { blit(c, 30, top, 36, 15, A - 18, by - 1, 36, 15); if (im) { c.drawImage(im, 0, 13, 19, 13, A - 10, by + 12 - br, 19, 14 + br); px(c, 'rgba(255,255,255,.22)', [[A - 7, by + 14 - br, 13, 2]]); } }
       for (let i = 0; i < 3; i++) { const k = (tt * 0.45 + i / 3) % 1; c.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; const zx = Math.round(A + 7 + k * 9 + Math.sin(k * 7) * 2), zy = Math.round(by - 2 - k * 17); px(c, '#16244a', Z3.map((r) => [zx + r[0] + 1, zy + r[1] + 1, r[2], r[3]])); px(c, '#ffffff', Z3.map((r) => [zx + r[0], zy + r[1], r[2], r[3]])); } c.globalAlpha = 1; return true; }
     if (P !== 'tower' && P !== 'roll') c.drawImage(shadow(14, 5, 0.3), A - 7, Bt - 3);
     if (P === 'sit') return sit(d);
@@ -15976,13 +15989,93 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
   const AMT = { few: 0.55, normal: 1, many: 2 }; let anchor = null, kills = null, calm = 0, wait = 0;
   // how many may be around you, and whether one more may arrive now. Killing them keeps a place quiet for a while.
   X.crowd = function (zone, near) {
-    const p = G.player, m = AMT[G.settings.zAmt] || 1, k = S().stats.zKills; if (kills == null || k < kills) kills = k; calm = Math.min(14, calm + (k - kills)); kills = k; calm = Math.max(0, calm - 1 / 25); // one fades every 25 seconds
-    const base = (zone === W.Z.DZ ? 24 : G.isNight() ? 17 : 11) * (S().diff === 'hard' ? 1.25 : S().diff === 'easy' ? 0.75 : 1) * m; const target = Math.max(2, Math.round(base - calm * 0.75)); if (near >= target) return 0;
-    if (!anchor || U.dist2(anchor.x, anchor.y, p.x, p.y) > 800 * 800) { anchor = { x: p.x, y: p.y }; calm *= 0.4; wait = 0; return Math.min(3, target - near); } // new ground
-    if (--wait > 0) return 0; wait = Math.round((zone === W.Z.DZ ? 6 : G.isNight() ? 8 : 14) / m); return 1;
+    const p = G.player, m = AMT[G.settings.zAmt] || 1, k = S().stats.zKills; if (kills == null || k < kills) kills = k; calm = Math.min(16, calm + (k - kills)); kills = k; calm = Math.max(0, calm - 1 / 9); // one fades every 9 seconds
+    const base = (zone === W.Z.DZ ? 34 : G.isNight() ? 30 : 24) * (S().diff === 'hard' ? 1.25 : S().diff === 'easy' ? 0.75 : 1) * m; const target = Math.max(2, Math.round(base - calm * 0.7)); if (near >= target) return 0;
+    if (!anchor || U.dist2(anchor.x, anchor.y, p.x, p.y) > 800 * 800) { anchor = { x: p.x, y: p.y }; calm *= 0.4; wait = 0; return Math.min(8, target - near); } // new ground
+    if (--wait > 0) return 0; wait = Math.round((zone === W.Z.DZ ? 3 : G.isNight() ? 4 : 5) / m); return 1;
   };
 
   const css = document.createElement('style'); css.textContent = `#lifePill { position: absolute; left: 50%; top: calc(74px + var(--sat)); transform: translateX(-50%); display: none; min-width: 170px; padding: 7px 14px 8px; text-align: center; color: #fff; font-size: 13px; background: linear-gradient(rgba(44,64,116,.94), rgba(22,32,64,.94)); border: 2px solid rgba(255,255,255,.75); border-radius: 14px; pointer-events: none !important; z-index: 3; } #lifePill.on { display: block; } #lifePill span { color: #ffd58a; margin-left: 5px; } #lifePill div { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; } #lifePill i { flex: 1; height: 7px; border-radius: 4px; background: #2c3656; overflow: hidden; } #lifePill u { display: block; height: 100%; background: linear-gradient(#8af47a 0 48%, #34c24e 48%); } #hud::before { content: ''; position: absolute; inset: 0; background: radial-gradient(rgba(10,16,50,.1), rgba(8,12,40,.72)); opacity: 0; transition: opacity .8s; pointer-events: none !important; } body.asleep #hud::before { opacity: 1; }`; document.head.appendChild(css);
+})();
+
+// Dead Zone: Haven — smooth characters. Every sprite frame is redrawn from the original pixels with more detail:
+// rounded edges, light from the upper left, softer linework, blinking eyes and shadows that follow the sun.
+(function () {
+  const G = DZ.G, Pack = DZ.Pack; const X = {}; DZ.HD = X; const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  X.on = () => G.settings.hdChars !== false; X.world = null; X.sun = null; let budget = 0; X.frame = () => { budget = 9; };
+  const src = cv(8, 8), sx = src.getContext('2d', { willReadFrequently: true });
+  // one doubling step that rounds stair-steps into curves (EPX rule on packed colours)
+  function twice(a, w, h) {
+    const W = w * 2, o = new Uint32Array(W * h * 2);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, p = a[q], A = j ? a[q - w] : p, B = i < w - 1 ? a[q + 1] : p, C = i ? a[q - 1] : p, D = j < h - 1 ? a[q + w] : p; const d = (j * 2) * W + i * 2; o[d] = C === A && C !== D && A !== B ? A : p; o[d + 1] = A === B && A !== C && B !== D ? B : p; o[d + W] = D === C && D !== B && C !== A ? C : p; o[d + W + 1] = B === D && B !== A && D !== C ? D : p; }
+    return o;
+  }
+  const blur = (s, w, h) => { const o = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < w && y < h) v += s[y * w + x] * (a && b ? 1 : a || b ? 2 : 4); } o[j * w + i] = v / 16; } return o; };
+  function build(img, fx, fy, w, h, K, eyes, white) {
+    const P = 1, w1 = w + P * 2, h1 = h + P * 2; if (src.width < w1 || src.height < h1) { src.width = Math.max(src.width, w1); src.height = Math.max(src.height, h1); } sx.clearRect(0, 0, src.width, src.height); sx.drawImage(img, fx, fy, w, h, P, P, w, h); const im = sx.getImageData(0, 0, w1, h1), d = im.data;
+    // crop to what is drawn
+    let x0 = w1, y0 = h1, x1 = -1, y1 = -1; for (let j = 0; j < h1; j++) for (let i = 0; i < w1; i++) if (d[(j * w1 + i) * 4 + 3] > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; } if (x1 < 0) return null; x0--; y0--; x1++; y1++; x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w1 - 1, x1); y1 = Math.min(h1 - 1, y1); const n = x1 - x0 + 1, m = y1 - y0 + 1;
+    const r = new Float32Array(n * m), g = new Float32Array(n * m), b = new Float32Array(n * m), al = new Uint8Array(n * m), dk = new Uint8Array(n * m);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const o = ((j + y0) * w1 + i + x0) * 4, q = j * n + i; if (d[o + 3] < 40) continue; al[q] = 1; r[q] = d[o]; g[q] = d[o + 1]; b[q] = d[o + 2]; dk[q] = d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11 < 30 ? 1 : 0; }
+    if (eyes) for (let j = 3; j < m * 0.5; j++) for (let i = 2; i < n - 2; i++) { const q = j * n + i; if (!al[q]) continue; const wh = r[q] > 205 && g[q] > 205 && b[q] > 205, gr = g[q] > 90 && g[q] > r[q] * 1.5 && g[q] > b[q] * 1.5; if ((wh || gr) && j + 2 < m && al[q + 2 * n] && !dk[q + 2 * n]) { const s = q + 2 * n; r[q] = r[s] * 0.62; g[q] = g[s] * 0.55; b[q] = b[s] * 0.55; } } // eyelids down
+    // black linework takes on a dark shade of the colour beside it
+    const R = r.slice(), Gr = g.slice(), B = b.slice(); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = j * n + i; if (!dk[q]) continue; let a = 0, A = 0, C = 0, k = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const x = i + u, y = j + v; if (x < 0 || y < 0 || x >= n || y >= m) continue; const s = y * n + x; if (al[s] && !dk[s]) { a += r[s]; A += g[s]; C += b[s]; k++; } } if (k) { R[q] = 14 + a / k * 0.2; Gr[q] = 10 + A / k * 0.16; B[q] = 22 + C / k * 0.22; } else { R[q] = 20; Gr[q] = 16; B[q] = 28; } }
+    // rounded volume: every part between dark lines bulges a little
+    let ht = new Float32Array(n * m); for (let q = 0; q < ht.length; q++) ht[q] = al[q] ? (dk[q] ? 0.35 : 1) : 0; ht = blur(blur(ht, n, m), n, m); const L = new Float32Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const f = (x, y) => ht[Math.max(0, Math.min(m - 1, y)) * n + Math.max(0, Math.min(n - 1, x))]; L[j * n + i] = (f(i + 1, j) - f(i - 1, j)) * 0.8 + (f(i, j + 1) - f(i, j - 1)) * 1.15; }
+    let a32 = new Uint32Array(n * m); for (let q = 0; q < a32.length; q++) a32[q] = al[q] ? (255 << 24 | (B[q] & 255) << 16 | (Gr[q] & 255) << 8 | (R[q] & 255)) >>> 0 : 0; let S = 1, W = n, H = m; while (S < 8) { a32 = twice(a32, W, H); W *= 2; H *= 2; S *= 2; }
+    const ow = n * K, oh = m * K, c = cv(ow, oh), x = c.getContext('2d'), out = x.createImageData(ow, oh), o = out.data, st = 8 / K;
+    for (let j = 0; j < oh; j++) { const ya = Math.floor(j * st), yb = Math.max(ya + 1, Math.floor((j + 1) * st)); const ly = Math.max(0, Math.min(m - 1.001, (j + 0.5) / K - 0.5)), lj = Math.floor(ly), fy2 = ly - lj; for (let i = 0; i < ow; i++) {
+      const xa = Math.floor(i * st), xb = Math.max(xa + 1, Math.floor((i + 1) * st)); let cr = 0, cg = 0, cb = 0, ca = 0, k = 0; for (let v = ya; v < yb; v++) for (let u = xa; u < xb; u++) { const s = a32[v * W + u]; k++; if (s) { ca++; cr += s & 255; cg += s >>> 8 & 255; cb += s >>> 16 & 255; } } if (!ca) continue; cr /= ca; cg /= ca; cb /= ca;
+      const lx = Math.max(0, Math.min(n - 1.001, (i + 0.5) / K - 0.5)), li = Math.floor(lx), fx2 = lx - li, q = lj * n + li;
+      // soften the steps between neighbouring shades of one material, keep real edges sharp
+      let sr = 0, sg = 0, sb = 0, sw = 0; for (const [s, wt] of [[q, (1 - fx2) * (1 - fy2)], [q + 1, fx2 * (1 - fy2)], [q + n, (1 - fx2) * fy2], [q + n + 1, fx2 * fy2]]) { if (!al[s] || dk[s]) continue; const e = Math.abs(R[s] - cr) + Math.abs(Gr[s] - cg) + Math.abs(B[s] - cb); if (e > 120) continue; const z = wt * (1 - e / 130); sr += R[s] * z; sg += Gr[s] * z; sb += B[s] * z; sw += z; } if (sw > 0.05) { const z = 0.75 * Math.min(1, sw * 1.4); cr += (sr / sw - cr) * z; cg += (sg / sw - cg) * z; cb += (sb / sw - cb) * z; }
+      const lum = cr * 0.3 + cg * 0.59 + cb * 0.11; let l = (L[q] * (1 - fx2) + L[q + 1] * fx2) * (1 - fy2) + (L[q + n] * (1 - fx2) + L[q + n + 1] * fx2) * fy2; l *= Math.min(1, lum / 60); const T = (j / oh - 0.45) * 0.12;
+      cr *= 1.06 - T; cg *= 1.06 - T; cb *= 1.06 - T * 0.6; if (l > 0) { const z = Math.min(0.34, l * 0.52); cr += (Math.min(255, cr * 1.5 + 40) - cr) * z; cg += (Math.min(255, cg * 1.46 + 34) - cg) * z; cb += (Math.min(255, cb * 1.35 + 20) - cb) * z; } else { const z = Math.min(0.4, -l * 0.62); cr *= 1 - z; cg *= 1 - z * 0.92; cb *= 1 - z * 0.7; }
+      const t = (j * ow + i) * 4; o[t] = white ? 255 : cr; o[t + 1] = white ? 255 : cg; o[t + 2] = white ? 255 : cb; o[t + 3] = 255 * ca / k; } }
+    x.putImageData(out, 0, 0); return { c, x: x0 - P, y: y0 - P, w: n, h: m, px: ow * oh };
+  }
+  // newest frames are kept, old ones dropped, so memory stays small
+  const store = new Map(); let total = 0; const ids = new WeakMap(); let idn = 0; const idOf = (i) => { let v = ids.get(i); if (!v) ids.set(i, (v = ++idn)); return v; };
+  function get(img, fx, fy, w, h, K, eyes, white, must) {
+    const k = idOf(img) + ':' + fx + ':' + fy + ':' + K + (eyes ? 'e' : '') + (white ? 'w' : ''); let v = store.get(k); if (v !== undefined) { store.delete(k); store.set(k, v); return v; } if (!must && budget <= 0) return undefined;
+    const t0 = performance.now(); v = build(img, fx, fy, w, h, K, eyes, white); budget -= performance.now() - t0; store.set(k, v); total += v ? v.px : 0; if (total > 9e6) for (const [q, o] of store) { if (total < 7e6 || q === k) break; store.delete(q); total -= o ? o.px : 0; } return v;
+  }
+  X.stats = () => [store.size, total];
+  const old = Pack.drawFrame;
+  Pack.drawFrame = function (x, cid, anim, frame, dir, flip, X0, Y0, opt) {
+    opt = opt || {}; const C = Pack.CH[cid]; if (!C || !X.on() || opt.raw) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt);
+    const sc = opt.scale || 1, tr = x.getTransform(), eff = Math.hypot(tr.a, tr.b) * sc; if (eff < 1.6) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt);
+    const R = C.rows[anim] || C.rows.idle || C.rows.walk, f = ((frame % R.n) + R.n) % R.n, sy = R.y[Math.min(R.y.length - 1, dir)], img = C.img || Pack.charImg, K = eff <= 2.05 ? 2 : eff <= 3.05 ? 3 : eff <= 4.3 ? 4 : 8;
+    let hs = 0; for (let i = 0; i < cid.length; i++) hs = hs * 31 + cid.charCodeAt(i) & 4095; const eyes = C.kind === 'doll' && dir !== 3 && (anim === 'idle' || anim === 'walk') && (performance.now() + hs * 3) % (3300 + hs % 1700) < 130; const inWorld = x === X.world, h = get(img, f * C.w, sy, C.w, C.h, K, eyes, false, !inWorld);
+    if (h === undefined) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt); if (!h) return true;
+    const a0 = opt.alpha != null ? opt.alpha : 1; x.save(); x.imageSmoothingEnabled = Math.abs(eff - K) > 0.02 || !!tr.b; x.translate(X0, Y0); if (flip) x.scale(-1, 1); const ex = (h.x - C.ax) * sc, ey = (h.y - C.ay) * sc, ew = h.w * sc, eh = h.h * sc;
+    if (inWorld && X.sun && X.sun.a > 0.08 && anim !== 'death') { const H2 = C.ay * sc, sh = shade(h); x.save(); x.globalAlpha = a0 * 0.24 * X.sun.a; x.imageSmoothingEnabled = true; x.transform(1, 0, -(flip ? -1 : 1) * X.sun.dx * 0.8 / H2, -8 / H2, 0, -2); x.drawImage(sh, ex, ey, ew, eh); x.restore(); }
+    x.globalAlpha = a0; x.drawImage(h.c, ex, ey, ew, eh); if (opt.blink) { const w = get(img, f * C.w, sy, C.w, C.h, K, false, true, true); if (w) { x.globalAlpha = a0 * 0.65; x.drawImage(w.c, ex, ey, ew, eh); } } x.restore(); return true;
+  };
+  const shades = new WeakMap(); function shade(h) { let s = shades.get(h); if (s) return s; s = cv(Math.ceil(h.w * 1.5), Math.ceil(h.h * 1.5)); const x = s.getContext('2d'); x.drawImage(h.c, 0, 0, s.width, s.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#142446'; x.fillRect(0, 0, s.width, s.height); shades.set(h, s); return s; }
+
+  // the picture on a person's card is the same character you meet in the world
+  const por0 = DZ.UI.portrait; DZ.UI.portrait = function (c, app, opts) {
+    const q = X.on() && DZ.Render.isPx && Pack.CH && c && G.people.find((e) => e.app === app), cid = q && Pack.charOf(q), C = cid && Pack.CH[cid]; if (!C) return por0(c, app, opts);
+    const x = c.getContext('2d'), w = c.width, h = c.height; const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7ec4f0'); g.addColorStop(1, '#d8f0d0'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.arc(w * 0.5, h * 0.55, w * 0.42, 0, 7); x.fill();
+    const s = h / 22; Pack.drawFrame(x, cid, 'idle', 0, 0, false, w / 2, h * 1.0 + 8 * s, { scale: s });
+  };
+
+  // ================= choosing how many =================
+  // o: title, max, total(n), have(n) text, verb, ok(n)
+  DZ.UI.askQty = function (o) {
+    const max = Math.floor(o.max); if (max < 1) return; let n = Math.min(max, o.start || 1); const M = DZ.UI.modal(`<h2>${o.title}</h2><div class="qty"><button class="btn" data-q="-1">−</button><b id="qN"></b><button class="btn" data-q="1">+</button></div><input type="range" id="qR" min="1" max="${max}" step="1" aria-label="How many"><div class="row wrap qtyq">${[5, 10].filter((v) => v < max).map((v) => `<button class="btn sm" data-qs="${v}">${v}</button>`).join('')}${max > 3 ? `<button class="btn sm" data-qs="${Math.max(1, max >> 1)}">Half</button>` : ''}<button class="btn sm" data-qs="${max}">Max (${max})</button></div><p id="qT" class="gold"></p><p id="qH" class="dim small"></p><div class="row"><button class="btn primary grow" id="qOk"></button><button class="btn" id="qNo">Cancel</button></div>`, 'qtybox');
+    const $ = (s) => M.querySelector(s); const show = () => { $('#qN').textContent = n; $('#qR').value = n; $('#qT').textContent = '⭐ ' + o.total(n) + (n > 1 ? ' in total' : ''); $('#qH').innerHTML = o.note ? o.note(n) : ''; $('#qOk').textContent = `${o.verb} ${n}`; $('[data-q="-1"]').disabled = n <= 1; $('[data-q="1"]').disabled = n >= max; }; const set = (v) => { n = Math.max(1, Math.min(max, v)); show(); };
+    M.querySelectorAll('[data-q]').forEach((b) => { let iv = 0, to = 0; const stop = () => { clearTimeout(to); clearInterval(iv); }; b.onclick = () => set(n + +b.dataset.q); b.onpointerdown = () => { stop(); to = setTimeout(() => { iv = setInterval(() => (b.isConnected ? set(n + +b.dataset.q) : stop()), 90); }, 400); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; }); // hold to count quickly
+    M.querySelectorAll('[data-qs]').forEach((b) => (b.onclick = () => set(+b.dataset.qs))); $('#qR').oninput = (e) => set(+e.target.value); $('#qNo').onclick = () => DZ.UI.closeModal(); $('#qOk').onclick = () => { DZ.UI.closeModal(); o.ok(n); DZ.UI.renderMenu(); }; show();
+  };
+  // sell several pieces of gear in one go
+  DZ.UI.askGear = function (list, worth, ok) {
+    const on = new Set(); const R = DZ.Data.RARITY || []; const M = DZ.UI.modal(`<h2>Sell gear</h2><div class="row wrap qtyq"><button class="btn sm" id="gA">Select all</button><button class="btn sm" id="gN">Clear</button></div><div class="gpick">${list.map((it) => `<label class="lbl row between"><span>${it.name}${it.level ? ` <small class="dim">Lv ${it.level}</small>` : ''}</span><span class="gold">⭐${worth(it)} <input type="checkbox" value="${it.uid}"></span></label>`).join('')}</div><div class="row"><button class="btn primary grow" id="gOk"></button><button class="btn" id="gX">Cancel</button></div>`, 'qtybox');
+    const bx = [...M.querySelectorAll('input[type=checkbox]')], $ = (s) => M.querySelector(s); const show = () => { on.clear(); bx.forEach((b) => b.checked && on.add(b.value)); const t = list.filter((i) => on.has(String(i.uid))).reduce((a, i) => a + worth(i), 0); $('#gOk').textContent = on.size ? `Sell ${on.size} for ⭐${t}` : 'Tick what to sell'; $('#gOk').disabled = !on.size; }; bx.forEach((b) => (b.onchange = show)); $('#gA').onclick = () => { bx.forEach((b) => (b.checked = true)); show(); }; $('#gN').onclick = () => { bx.forEach((b) => (b.checked = false)); show(); };
+    $('#gX').onclick = () => DZ.UI.closeModal(); $('#gOk').onclick = () => { DZ.UI.closeModal(); ok(list.filter((i) => on.has(String(i.uid)))); DZ.UI.renderMenu(); }; show();
+  };
+  const css = document.createElement('style'); css.textContent = `.qtybox .modal-box { max-width: 380px; } .qty { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0; } .qty b { min-width: 70px; text-align: center; font-size: 34px; } .qty .btn { width: 56px; height: 48px; padding: 0; font-size: 26px; touch-action: manipulation; user-select: none; -webkit-user-select: none; } #qR { width: 100%; height: 30px; } .qtyq { justify-content: center; margin: 4px 0; } #qT { font-size: 18px; text-align: center; margin: 6px 0 0; } #qH { text-align: center; margin: 2px 0 8px; } .grow { flex: 1; } .gpick { max-height: 44vh; overflow: auto; } .gpick input { width: 22px; height: 22px; vertical-align: middle; }`; document.head.appendChild(css);
 })();
 
 // Dead Zone: Haven — full screen. Browsers only allow it from a tap, so on phones the first tap in landscape turns it on.
