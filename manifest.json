@@ -10,19 +10,19 @@
   "theme_color": "#12150f",
   "icons": [
     {
-      "src": "icons/zombie-192.png",
+      "src": "heart-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/zombie-512.png",
+      "src": "heart-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/zombie-mask-512.png",
+      "src": "heart-mask-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

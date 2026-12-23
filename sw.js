@@ -1,9 +1,9 @@
 // Dead Zone: Haven — offline play.
 // The whole game is one file. It is kept on the device and opened from there, so it starts with no signal.
 // When there is a connection it checks for a newer version in the background and tells the game when one is saved.
-const CACHE = 'dzh-offline-1';
+const CACHE = 'dzh-offline-2';
 const ROOT = new URL('./', self.location).href, GAME = ROOT + 'index.html', TAG = ROOT + '__tag';
-const EXTRA = ['manifest.json', 'icons/zombie-180.png', 'icons/zombie-192.png', 'icons/zombie-512.png', 'icons/zombie-mask-512.png'].map((f) => ROOT + f);
+const EXTRA = ['manifest.json', 'heart-180.png', 'heart-192.png', 'heart-512.png', 'heart-mask-512.png'].map((f) => ROOT + f);
 const tagOf = (r) => (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, '');
 const isGame = (r) => r.ok && /html/.test(r.headers.get('content-type') || '');
 const tell = async (m) => (await self.clients.matchAll({ includeUncontrolled: true })).forEach((c) => c.postMessage(m));
@@ -44,5 +44,6 @@ self.addEventListener('fetch', (e) => {
   if (url === ROOT || url === GAME) {
     if (q.mode === 'navigate') e.waitUntil(busy = busy || check().finally(() => { busy = null; }));
     e.respondWith(caches.open(CACHE).then((c) => c.match(GAME)).then((r) => r || fetch(q)));
-  } else if (EXTRA.includes(url)) e.respondWith(caches.open(CACHE).then((c) => c.match(url)).then((r) => r || fetch(q)));
+  } else if (url === EXTRA[0]) e.respondWith(fetch(q).then((r) => { if (r.ok) { const k = r.clone(); caches.open(CACHE).then((c) => c.put(url, k)); } return r; }).catch(() => caches.open(CACHE).then((c) => c.match(url)))); // the app name and icon may change
+  else if (EXTRA.includes(url)) e.respondWith(caches.open(CACHE).then((c) => c.match(url)).then((r) => r || fetch(q)));
 });
