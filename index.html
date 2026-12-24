@@ -25,9 +25,10 @@
     var w = window.innerWidth, h = window.innerHeight, up = h > w, d = null; try { d = f.contentDocument; } catch (e) {}
     var a = d && d.activeElement; if (w === lastW && a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range)$/.test(a.type)) return; // the keyboard is open
     lastW = w;
-    if (window.navigator.standalone === true) { var full = up ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); if (full > h && full - h <= 120) h = full; }
+    // a Home Screen app only shows the first innerHeight pixels, so the game must fit those; the strip left over already clears the home bar
+    var gap = window.navigator.standalone === true ? Math.max(0, (up ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) - h) : 0;
     f.style.width = (up ? h : w) + 'px'; f.style.height = (up ? w : h) + 'px'; f.style.transform = up ? 'translateX(' + w + 'px) rotate(90deg)' : 'none';
-    var c = getComputedStyle(document.getElementById('i')), t = c.paddingTop, r = c.paddingRight, b = c.paddingBottom, l = c.paddingLeft;
+    var c = getComputedStyle(document.getElementById('i')), t = c.paddingTop, r = c.paddingRight, b = Math.max(0, parseFloat(c.paddingBottom) - gap) + 'px', l = c.paddingLeft;
     if (d && d.documentElement) { var v = up ? { sal: t, sat: r, sar: b, sab: l } : { sat: t, sar: r, sab: b, sal: l }; for (var k in v) d.documentElement.style.setProperty('--' + k, v[k]); }
   }
   window.DZ_SHELL = { fit: fit, off: function () { try { localStorage.removeItem('dz_wide'); } catch (e) {} location.reload(); } };
@@ -311,7 +312,7 @@ body.gfxpx #toasts .toast { background: #fff; color: #303030; border: 3px solid 
 /* battle screen: scene + touch menu (side by side in landscape, stacked in portrait like a dual-screen handheld) */
 #bwBattle { position: fixed; inset: 0; z-index: 60; display: none; background: #101418; align-items: center; justify-content: center; gap: 10px; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
 #bwBattle.on { display: flex; }
-#bwScene { height: min(100vh, calc((100vw - 250px) * .75)); aspect-ratio: 4 / 3; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border-radius: 4px; }
+#bwScene { flex: none; height: min(100vh, calc((100vw - 250px - var(--sal) - var(--sar)) * .75)); aspect-ratio: 4 / 3; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border-radius: 4px; }
 #bwMenu { width: 230px; height: min(100vh, 340px); display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 10px; background: linear-gradient(180deg, #3a4048, #262a30); border-radius: 12px; box-sizing: border-box; font-family: ui-monospace, Menlo, monospace; }
 #bwMenu button { font: inherit; font-weight: 900; color: #fff; border: 0; border-radius: 12px; cursor: pointer; text-shadow: 0 1px 0 rgba(0,0,0,.4); box-shadow: inset 0 -5px 0 rgba(0,0,0,.25), 0 2px 0 #111; }
 #bwMenu button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
@@ -4608,7 +4609,7 @@ DZ.DLC.register({
   const phase = new WeakMap(); const corpses = []; const seenZ = new Map();
 
   // on an iPhone home-screen app the page reports itself shorter than the screen, which left an empty strip at the bottom
-  window.DZ_VH = () => { let h = window.innerHeight; if (window.navigator.standalone === true) { const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height); h = Math.max(h, window.innerWidth > window.innerHeight ? b : a); if (h - window.innerHeight > 120) h = window.innerHeight; } return h; };
+  window.DZ_VH = () => { let h = window.innerHeight; if (!window.DZ_WIDE && window.navigator.standalone === true) { const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height); h = Math.max(h, window.innerWidth > window.innerHeight ? b : a); if (h - window.innerHeight > 120) h = window.innerHeight; } return h; };
   RP.init = function (canvas) {
     DZ.Pixel.init(); P = DZ.Pixel; cv = canvas; ctx = cv.getContext('2d');
     buf = P.cv(10, 10); bufx = bx = buf.getContext('2d'); { const st0 = bx.setTransform.bind(bx); bx.setTransform = (a, b, c2, d, e, f) => st0(a * Q, b * Q, c2 * Q, d * Q, Math.round(e * Q), Math.round(f * Q)); } lightC = P.cv(10, 10); lx = lightC.getContext('2d');
