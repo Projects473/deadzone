@@ -2273,7 +2273,7 @@ window.DZ = window.DZ || {};
     }
     if (ai.threat && ai.threat.hp > 0) {
       if (E.has(p, 'cowardly') || (!p.gear.weapon && !E.has(p, 'brave'))) {
-        ai.spot = null; ai.act = null; p.emote = ACT_ICON.flee; AI.moveTo(p, base.slots.locker.x, base.slots.locker.y, 150, dt); return;
+        ai.spot = null; ai.act = null; p.aiming = false; p.emote = ACT_ICON.flee; AI.moveTo(p, base.slots.locker.x, base.slots.locker.y, 150, dt); return;
       }
       ai.spot = null; ai.act = null; p.emote = ACT_ICON.defend; p.aiming = true;
       const t = ai.threat; p.angle = U.ang(p.x, p.y, t.x, t.y);
@@ -17197,8 +17197,8 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
       if (gun) { // use cover against people with guns
         if (!p.cov || p.covT < G.t) { p.cov = AI.findCover(p, t); p.covT = G.t + 5; p.ph = 0; } p.phT = (p.phT || 0) - dt; if (p.phT <= 0) { p.ph = !p.ph; p.phT = p.ph ? 1.6 : 0.9; } if (p.cov && U.dist(p.cov.x, p.cov.y, me.x, me.y) < 420) { const g = p.ph && p.cov.peek ? p.cov.peek : p.cov; AI.moveTo(p, g.x, g.y, 150, dt); } p.angle = lead(p, t); if (W.los(p.x, p.y, t.x, t.y)) fire(p, t);
       } else { // keep the dead at arm's length, and never get surrounded
-        const back = td < (hurt ? 190 : p.crowded > 2 ? 150 : 95) && armed; if (back) { let ax = 0, ay = 0; for (const z of G.zombies) { const q = U.dist(z.x, z.y, p.x, p.y); if (q < 200 && z.hp > 0) { ax += (p.x - z.x) / q / q; ay += (p.y - z.y) / q / q; } } ax += (me.x - p.x) / 9000; ay += (me.y - p.y) / 9000; const l = Math.hypot(ax, ay) || 1; W.move(p, ax / l * 138 * dt, ay / l * 138 * dt, p.r); p.moving = true; if (p.crowded > 3) talk(p, ['Too many! Fall back!', 'They’re all over me!']); }
-        if (td < 48 && p.gear.melee) { if (p.meleeCd <= 0) { p.stamina = 100; E.melee(p); } } else if (armed) { if (W.los(p.x, p.y, t.x, t.y)) fire(p, t); } else if (!hurt) AI.moveTo(p, t.x, t.y, 165, dt); if (t.target === me && td < 260) talk(p, ['Behind you!', 'On your side!', 'I see it!'], 16);
+        const near = td < (hurt ? 190 : p.crowded > 2 ? 150 : 95) && armed; p.kt = near ? ((p.kt || 0) + dt) % 1.35 : 0; const back = near && p.kt < 0.7; if (back) { let ax = 0, ay = 0; for (const z of G.zombies) { const q = U.dist(z.x, z.y, p.x, p.y); if (q < 200 && z.hp > 0) { ax += (p.x - z.x) / q / q; ay += (p.y - z.y) / q / q; } } ax += (me.x - p.x) / 9000; ay += (me.y - p.y) / 9000; const l = Math.hypot(ax, ay) || 1; W.move(p, ax / l * 178 * dt, ay / l * 178 * dt, p.r); p.moving = true; p.angle = Math.atan2(ay, ax); if (p.crowded > 3) talk(p, ['Too many! Fall back!', 'They’re all over me!']); }
+        if (td < 48 && p.gear.melee) { if (p.meleeCd <= 0) { p.stamina = 100; E.melee(p); } } else if (armed) { if (!back && W.los(p.x, p.y, t.x, t.y)) fire(p, t); } else if (!hurt) AI.moveTo(p, t.x, t.y, 165, dt); if (t.target === me && td < 260) talk(p, ['Behind you!', 'On your side!', 'I see it!'], 16);
       } if (d > (st === 'close' ? 130 : st === 'hold' ? 9999 : 260)) AI.moveTo(p, me.x, me.y, 170, dt); return;
     }
     p.aiming = false; p.cov = null;
@@ -19736,6 +19736,14 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     for (const q of G.people) if (q.alive && q.onMap && !DZ.Floors.below(q)) who(q, 150); for (const h of DZ.Folk.live) who(h, 110); for (const h of G.humans) if (h.faction === 'stranger' && h.hp > 0) who(h, 150); for (const z of G.zombies) if (z.turned && z.hp > 0 && inB(z)) put(z, 27, first(z.name), '#ff6a5a'); return r;
   };
   DZ.Guide.sw.push(['names', 'Names and ♀ ♂ over people nearby']);
+})();
+</script>
+  <script>
+// Dead Zone: Haven — people look where they are going. Aiming at something no longer makes anyone run backwards or sideways.
+(function () {
+  const U = DZ.U, G = DZ.G; const X = (DZ.Face = {});
+  X.fix = function (q, dt) { const x = q._fx, y = q._fy; q._fx = q.x; q._fy = q.y; if (x === undefined || q.inCar || q.ride || !dt) return; const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy); if (d > 30 || d / dt < 34) { q._bk = 0; return; } const a = Math.atan2(dy, dx); q._ma2 = q._ma2 === undefined ? a : q._ma2 + U.angDiff(q._ma2, a) * Math.min(1, dt * 14); if (Math.abs(U.angDiff(q.angle || 0, a)) < 1.2) { q._bk = 0; return; } q._bk = (q._bk || 0) + dt; if (q._bk > 0.04) q.angle = q._ma2; };
+  const up = G.update; G.update = function (dt) { up(dt); if (G.battle || !G.people) return; for (const q of G.people) if (q !== G.player && q.alive && q.onMap) X.fix(q, dt); for (const q of G.humans) if (q.hp > 0) X.fix(q, dt); for (const q of DZ.Folk.live) X.fix(q, dt); };
 })();
 </script>
   <script>
