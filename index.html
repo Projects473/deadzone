@@ -1945,7 +1945,7 @@ window.DZ = window.DZ || {};
       // State of Decay style: a first lethal blow leaves you badly injured; the next one can kill.
       if (!e.injured && G.state.diff !== 'hard' || (!e.injured && e !== G.player && DZ.World.zoneAt(e.x, e.y) === DZ.World.Z.BASE)) {
         e.injured = 1; e.hp = Math.round(e.maxHp * 0.25); e.combatT = 0;
-        if (e === G.player) { DZ.UI.toast('🩸 You are badly wounded! Heal with a medkit or at the infirmary — the next fatal hit is permanent.', 'warn'); G.hurtFlash = 1; }
+        if (e === G.player) { DZ.UI.toast('🩸 You are badly wounded! Heal with a medkit or at the infirmary. ' + (G.state.permadeath ? 'The next fatal hit is permanent.' : 'If you fall again, you wake up at base without what you carried.'), 'warn'); G.hurtFlash = 1; }
         else DZ.UI.toast(`🩸 ${e.name.split(' ')[0]} was badly wounded!`, 'warn');
         return;
       }
@@ -14016,6 +14016,7 @@ DZ.DLC.register({
   };
 
   // --- System
+  const permaText = (on) => (on ? 'If you die, your character is gone for good' : 'If you fall, you wake up hurt at base and lose what you carried');
   UI.tabSystem = function (body) {
     const g = G(), s = g.settings;
     const rows = DZ.Save.list().filter((x) => x.slot !== 'auto').map((x) => `<div class="slot"><div><b>Slot ${x.slot}</b><br><small>${x.exists ? `${esc(x.meta.name)} · Day ${x.meta.day} · ${new Date(x.ts).toLocaleString()}` : 'Empty'}</small></div><div class="row"><button class="btn sm primary" data-sv="${x.slot}">Save</button>${x.exists ? `<button class="btn sm" data-ld="${x.slot}">Load</button>` : ''}</div></div>`).join('');
@@ -14023,6 +14024,7 @@ DZ.DLC.register({
         <div class="row wrap"><button class="btn sm" id="sExport">⬇ Export current game</button><button class="btn sm" id="sLoadAuto">Load autosave</button></div></div>
       <div class="panel"><h3>👥 Co-op</h3><p class="small dim">${g.net && g.net.connected ? 'Connected: ' + esc(g.net.status()) : 'Invite a friend to join your world.'}</p><button class="btn sm" id="sCoop">Open co-op</button></div></div>
       <div class="col"><div class="panel"><h3>⚙️ Settings</h3>
+        ${g.net && g.net.isGuest ? '' : `<label class="lbl row between"><span>☠️ Permadeath<br><small class="dim" id="sPermaT">${permaText(g.state.permadeath)}</small></span><label class="toggle"><input type="checkbox" id="sPerma" ${g.state.permadeath ? 'checked' : ''}><span></span></label></label>`}
         <label class="lbl row between"><span>Autosave</span><label class="toggle"><input type="checkbox" data-set="autosave" ${s.autosave ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Aim assist (touch)</span><label class="toggle"><input type="checkbox" data-set="autoAim" ${s.autoAim ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Driving help (keeps lane, avoids walls)</span><label class="toggle"><input type="checkbox" data-set="driveAssist" ${s.driveAssist !== false ? 'checked' : ''}><span></span></label></label>
@@ -14052,7 +14054,7 @@ DZ.DLC.register({
         <label class="lbl">Shoulder <select id="sSh"><option value="right" ${s.shoulder !== 'left' ? 'selected' : ''}>Right</option><option value="left" ${s.shoulder === 'left' ? 'selected' : ''}>Left</option></select></label>
         <label class="lbl">3D quality <select id="sQ"><option value="high" ${s.quality === 'high' ? 'selected' : ''}>High (soft shadows, anti-aliasing)</option><option value="medium" ${s.quality === 'medium' || !s.quality ? 'selected' : ''}>Medium (shadows)</option><option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low (no shadows, fastest)</option></select></label>
         <p class="small dim" id="sReload"></p>
-        <p class="small dim">Difficulty: ${g.state.diff} · Permadeath: ${g.state.permadeath ? 'on' : 'off'} · Seed ${g.state.seed}</p>
+        <p class="small dim">Difficulty: ${g.state.diff} · Permadeath: <span id="sPermaS">${g.state.permadeath ? 'on' : 'off'}</span> · Seed ${g.state.seed}</p>
       </div><button class="btn" id="sHelp">❔ How to play</button><button class="btn danger" id="sQuit">Save & quit to title</button></div></div>`;
     body.querySelectorAll('[data-sv]').forEach((b) => (b.onclick = () => { DZ.Save.save(b.dataset.sv); UI.renderMenu(); }));
     body.querySelectorAll('[data-ld]').forEach((b) => (b.onclick = () => { UI.confirm('Load this save? Unsaved progress will be lost.', () => { UI.closeMenu(); g.loadSave(DZ.Save.read(b.dataset.ld)); }); }));
@@ -14075,6 +14077,7 @@ DZ.DLC.register({
     $('#sInv').onchange = (e) => { s.invertY = e.target.checked; g.saveSettings(); };
     $('#sSh').onchange = (e) => { s.shoulder = e.target.value; g.saveSettings(); };
     $('#sCam').onchange = (e) => { s.cam = e.target.value; g.saveSettings(); document.body.classList.toggle('cam-behind', s.cam === 'behind'); };
+    if ($('#sPerma')) $('#sPerma').onchange = (e) => { const on = g.state.permadeath = e.target.checked; $('#sPermaT').textContent = permaText(on); $('#sPermaS').textContent = on ? 'on' : 'off'; DZ.Save.auto(true); };
     if ($('#sFull')) $('#sFull').onclick = () => DZ.Full.toggle();
     $('#sHelp').onclick = () => UI.help();
     $('#sQuit').onclick = () => { DZ.Save.auto(true); UI.closeMenu(); if (g.net) g.net.leave(); UI.title(); };
