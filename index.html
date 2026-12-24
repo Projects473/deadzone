@@ -790,6 +790,9 @@ window.DZ = window.DZ || {};
   };
 
   D.FIRST = ['Maya', 'Leon', 'Ava', 'Marcus', 'Zoe', 'Dev', 'Lena', 'Omar', 'Rosa', 'Kai', 'Nina', 'Theo', 'Imani', 'Jules', 'Priya', 'Sam', 'Tess', 'Andre', 'Keisha', 'Ethan', 'Lucia', 'Ravi', 'Grace', 'Diego', 'Ama', 'Felix', 'Hana', 'Jamal', 'Clara', 'Rohan'];
+  // names that go with a sex; the rest suit anyone
+  D.NAMESEX = {}; for (const n of 'Maya Ava Zoe Lena Rosa Nina Imani Priya Tess Keisha Lucia Grace Ama Hana Clara'.split(' ')) D.NAMESEX[n] = 'f'; for (const n of 'Leon Marcus Dev Omar Theo Andre Ethan Ravi Diego Felix Jamal Rohan'.split(' ')) D.NAMESEX[n] = 'm';
+  D.nameFor = (sex) => { const l = D.FIRST.filter((n) => !D.NAMESEX[n] || !sex || D.NAMESEX[n] === sex); return l[Math.floor(Math.random() * l.length)]; };
   D.LAST = ['Reyes', 'Okafor', 'Chen', 'Walker', 'Silva', 'Novak', 'Baptiste', 'Kim', 'Moreau', 'Patel', 'Grant', 'Hughes', 'Mendez', 'Charles', 'Duarte', 'Frost', 'Ibrahim', 'Lopez', 'Joseph', 'Thomas'];
 
   D.SKIN = ['#f6d7c3', '#eac09a', '#d29e74', '#b07a50', '#8c5a3c', '#62402a', '#3f2a1d'];
@@ -2482,7 +2485,7 @@ window.DZ = window.DZ || {};
         const medic = ppl.some((o) => E.has(o, 'medic') && !o.follower);
         if (S.facilities.infirmary && medic && S.res.meds >= 3) { S.res.meds -= 3; p.plague = 0; report.push(`🧪 The medic made an antidote and cured ${p.name} (3 meds).`); continue; }
         p.plague++;
-        if (p.plague >= 4 && p !== G.player) { B.turn(p); report.push(`☠️ ${p.name} succumbed to the infection and turned.`); }
+        if (p.plague >= 4 && p !== G.player) { B.turn(p); report.push(`☠️ ${p.name} is dying of the infection and will turn today. Only an antidote can save them now.`); }
         else if (p.plague >= 4 && p === G.player) { DZ.UI.toast('🦠 The infection is killing you! Take an antidote now.', 'warn'); }
         else report.push(`🦠 ${p.name} is infected (day ${p.plague}). They need an antidote.`);
       }
@@ -3113,7 +3116,7 @@ window.DZ = window.DZ || {};
     if (e.kind === 'zombie') { const Z = D.ZOMBIES[e.type] || D.ZOMBIES.walker; return (e.type === 'jugg' ? 5 : 4 + Z.chase / 20) * (0.4 + 0.6 * DZ.Weather.zombieSpeed()); } // snow: they act less often
     return e.elite ? 9 : 8;
   }
-  const nameOf = (e) => e.boss ? e.boss.name : e.kind === 'zombie' ? (D.ZOMBIES[e.type] || {}).name || 'Infected' : e.name || (e.faction === 'vulture' ? 'Vulture' : 'Raider');
+  const nameOf = (e) => e.boss ? e.boss.name : e.turned ? 'Turned ' + e.name.split(' ')[0] : e.kind === 'zombie' ? (D.ZOMBIES[e.type] || {}).name || 'Infected' : e.name || (e.faction === 'vulture' ? 'Vulture' : 'Raider');
   const iconOf = (e) => e.boss ? '☠️' : e.kind === 'person' ? '🧍' : e.kind === 'zombie' ? ({ runner: '🏃', bloater: '🫧', screamer: '📢', jugg: '🦍' }[e.type] || '🧟') : '🔫';
 
   Bt.start = function () {
@@ -3457,7 +3460,7 @@ window.DZ = window.DZ || {};
     if (!b.entered) { b.entered = true; for (const a of b.actors) play(a.e, { k: 'enter', dur: 0.7 }); }
     for (const a of b.actors) if (!stOf(a.e).in) { stOf(a.e).in = 1; if (!stOf(a.e).act) play(a.e, { k: 'enter', dur: 0.6 }); }
     if (warm.length) { const [e, an] = warm.shift(); DZ.Doll.actCidOf(e, an); } // paint one sheet per frame, so nothing stutters later
-    const y = (a) => { const s = stOf(a.e); return s.act && s.cy ? s.cy : s.hy; }; for (const a of b.actors.slice().sort((p, q) => y(p) - y(q))) drawActor(c, a, dt);
+    const y = (a) => { const s = stOf(a.e); return s.act && s.cy ? s.cy : s.hy; }; for (const a of b.actors.slice().sort((p, q) => y(p) - y(q))) { const hv = DZ.HD.variant; if (a.e.turned) DZ.HD.variant = 'bz'; drawActor(c, a, dt); DZ.HD.variant = hv; }
     drawFx(c, dt);
     // a bobbing arrow marks whose turn it is to be hit
     if (b.phase === 'choose' && b.target && b.target.hp > 0) { const s = stOf(b.target), ax = Math.round(s.cx || s.hx), ay = Math.round((s.cy || s.hy) - sizePx(s) - 9 + Math.sin(bwT * 6) * 2); c.fillStyle = '#20262e'; c.beginPath(); c.moveTo(ax - 7, ay - 6); c.lineTo(ax + 7, ay - 6); c.lineTo(ax, ay + 4); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(ax - 4, ay - 5); c.lineTo(ax + 4, ay - 5); c.lineTo(ax, ay + 1); c.fill(); }
@@ -3682,7 +3685,7 @@ DZ.DLC.register({
 (function () {
   const U = DZ.U, W = DZ.World;
   const PREFIX = 'dzh_save_';
-  const PERSON_FIELDS = ['bag', 'id', 'name', 'app', 'background', 'traits', 'level', 'xp', 'skillPts', 'skills', 'pskills', 'pskillXp', 'needs', 'moodlets', 'rel', 'role', 'alive', 'injured', 'plague', 'gear', 'wslot', 'ammo', 'pack', 'carry', 'contaminated', 'x', 'y', 'hp', 'maxHp', 'stamina', 'follower', 'left', 'cds', 'loadout', 'ownHome'];
+  const PERSON_FIELDS = ['bag', 'id', 'name', 'app', 'background', 'traits', 'level', 'xp', 'skillPts', 'skills', 'pskills', 'pskillXp', 'needs', 'moodlets', 'rel', 'role', 'alive', 'injured', 'plague', 'turnAt', 'gear', 'wslot', 'ammo', 'pack', 'carry', 'contaminated', 'x', 'y', 'hp', 'maxHp', 'stamina', 'follower', 'left', 'cds', 'loadout', 'ownHome'];
   let lastAuto = 0;
 
   const Save = {
@@ -4804,7 +4807,7 @@ DZ.DLC.register({
     if (inside && P.decorIn) for (const d of P.decorIn(inside)) add(d.y * 16 + 10, () => DZ.HD.put(c, d.im, Math.round(d.x * 16 + 8 - d.im.width / 2), Math.round(d.y * 16 + 15 - d.im.height)));
     for (const ct of W.containers) { if (!inside || (inside.own && !inside._fl) || ct.b !== inside.i) continue; const img = DZ.Ruin.cont(ct.label) || P.furniture(ct.label); const X = ct.x / 2, Y = ct.y / 2; add(Y + 6, () => { DZ.HD.put(c, img, X - (img.width >> 1), Y + 8 - img.height); if (!ct.looted && Math.sin(t * 4 + ct.i) > 0.3) { c.fillStyle = '#fff8c0'; c.fillRect(X + 4, Y - 16, 2, 2); } }); }
     for (const car of W.cars || []) { if (car.taken) continue; const hz = car.horiz; const X = (hz ? car.x + 1 : car.x + 0.5) * 16, Y = (hz ? car.y + 0.5 : car.y + 1) * 16; if (X < ox - 40 || X > ox + bw + 40 || Y < oy - 40 || Y > oy + ih + 40) continue; const img = rich ? DZ.Ruin.car(car, hz) : P.car(car.col || '#c84a40', hz); add(Y + (hz ? 6 : 14), () => { if (P.packed && DZ.Horde.car(c, DZ.Horde.carKey(car), hz ? (car.rot ? Math.PI : 0) : car.rot ? -1.57 : 1.57, X, Y)) return; c.drawImage(ellipseImg(hz ? 36 : 22, hz ? 8 : 10, 0.3), Math.round(X - (hz ? 18 : 11)), Math.round(Y + img.height / 2 - (hz ? 6 : 7))); c.drawImage(img, X - img.width / 2, Y - img.height / 2 - 2); }); }
-    if (!inside) DZ.Moto.drawAll(add, c, t, ox, oy, bw, ih);
+    DZ.Turn.draw(add, c, t, inside); if (!inside) DZ.Moto.drawAll(add, c, t, ox, oy, bw, ih);
     for (const v of G.vehicles || []) { if (DZ.Moto.is(v)) { if (!inside && near(v, ox, oy)) add(v.y / 2 + 6, () => DZ.Moto.draw(c, v, t)); continue; } const X = v.x / 2, Y = v.y / 2; const ang = Math.round(v.angle / (Math.PI / 12)) * (Math.PI / 12); const img = (rich ? GX : P).car(v.dead ? '#3a3632' : v.col || '#c84a40', true); add(Y + 6, () => { if (P.packed && v.mdl && DZ.Horde.car(c, v.mdl, v.angle, X, Y)) { if (v.dead) { c.fillStyle = 'rgba(20,14,10,.4)'; c.fillRect(X - 14, Y - 8, 28, 14); } return; } c.save(); c.translate(Math.round(X), Math.round(Y)); c.rotate(ang); c.drawImage(img, -17, -11); c.restore(); }); }
     for (const dr of G.drops) { const X = dr.x / 2, Y = dr.y / 2; add(Y, () => { if (!P.packed || !DZ.Horde.drop(c, dr, X, Y + Math.round(Math.sin(t * 3)))) c.drawImage(P.bag(), X - 6, Y - 9 + Math.round(Math.sin(t * 3) * 1)); }); }
     for (const h of W.hearts) if (h.hp > 0) { const X = h.x / 2, Y = h.y / 2; add(Y + 8, () => { const s2 = 1 + Math.sin(t * 3) * 0.04; const hi = P.heart(); if (P.heartScale) { const w2 = hi.width * P.heartScale * s2, h2 = hi.height * P.heartScale * s2; c.drawImage(hi, X - w2 / 2, Y + 12 - h2, w2, h2); } else c.drawImage(hi, X - 20 * s2, Y - 30 * s2, 40 * s2, 40 * s2); }); }
@@ -13566,7 +13569,7 @@ DZ.DLC.register({
     let spin = 0.35, drag = null;
     const c = { name: U.pick(D.FIRST) + ' ' + U.pick(D.LAST), app: E.randomAppearance(), background: 'soldier', traits: E.randomTraits(2), diff: 'normal', permadeath: true, seed: '' };
     const PK = () => DZ.Pack && DZ.Pack.CH && DZ.G.settings.gfx === 'px' ? DZ.Pack : null; // pixel mode with the sprite packs
-    c.app.pc = 'custom'; c.app.px = DZ.Doll ? DZ.Doll.random(null, Math.random() < 0.5 ? 'm' : 'f') : null;
+    c.app.pc = 'custom'; c.app.px = DZ.Doll ? DZ.Doll.random(null, D.NAMESEX[c.name.split(' ')[0]] || (Math.random() < 0.5 ? 'm' : 'f')) : null;
     if (c.app.px) { Object.assign(c.app.px, { suit: -1, mask: 0, gloves: 0, boots: -1, topItem: null, bottomItem: null, shoesItem: null, hatItem: null }); }
     const kitFor = (bg) => ({ gun: D.BACKGROUNDS[bg].weapon || 'pistol', melee: D.BACKGROUNDS[bg].melee || 'bat', gear: { mask: 0, vest: 1, backpack: 0, gloves: 0 } });
     c.kit = kitFor(c.background); if (c.app.px) c.kit.gear.vest = 0;
@@ -13695,7 +13698,7 @@ DZ.DLC.register({
     pv.onpointerdown = (e) => { drag = { x: e.clientX, a: spin }; pv.setPointerCapture && pv.setPointerCapture(e.pointerId); };
     pv.onpointermove = (e) => { if (drag) spin = drag.a + (e.clientX - drag.x) * 0.02; };
     pv.onpointerup = pv.onpointercancel = () => { drag = null; };
-    $('#ccRandom').onclick = () => { const pk = PK(); c.app = E.randomAppearance(); if (DZ.Doll) { c.app.px = DZ.Doll.random(); c.app.pc = 'custom'; } else c.app.pc = pk ? U.pick(pk.HEROES.filter((id) => pk.CH[id])) : 'adventurer'; c.kit = { gun: U.pick(Object.keys(D.WEAPONS)), melee: U.pick(Object.keys(D.MELEE)), gear: { mask: U.randi(0, 1), vest: U.randi(0, 1), backpack: U.randi(0, 1), gloves: U.randi(0, 1) } }; c.name = U.pick(D.FIRST) + ' ' + U.pick(D.LAST); c.traits = E.randomTraits(2); c.background = U.pick(Object.keys(D.BACKGROUNDS)); render(); };
+    $('#ccRandom').onclick = () => { const pk = PK(); c.app = E.randomAppearance(); if (DZ.Doll) { c.app.px = DZ.Doll.random(); c.app.pc = 'custom'; } else c.app.pc = pk ? U.pick(pk.HEROES.filter((id) => pk.CH[id])) : 'adventurer'; c.kit = { gun: U.pick(Object.keys(D.WEAPONS)), melee: U.pick(Object.keys(D.MELEE)), gear: { mask: U.randi(0, 1), vest: U.randi(0, 1), backpack: U.randi(0, 1), gloves: U.randi(0, 1) } }; c.name = D.nameFor(c.app.px && c.app.px.sex) + ' ' + U.pick(D.LAST); c.traits = E.randomTraits(2); c.background = U.pick(Object.keys(D.BACKGROUNDS)); render(); };
     $('#ccBack').onclick = () => UI.title();
     $('#ccStart').onclick = () => {
       if (c.traits.length < 2) return UI.toast('Pick 2 traits', 'warn');
@@ -13894,8 +13897,8 @@ DZ.DLC.register({
     body.innerHTML = `<div class="row between"><h3>Community <small class="dim">${ppl.length}/${B.cap()} beds · Morale ${B.morale()}%</small></h3></div>
       <div class="people">${ppl.map((q) => {
         const rel = q === me ? null : me.rel[q.id] || 0;
-        return `<button class="person" data-p="${q.id}"><canvas width="64" height="64" data-pc="${q.id}"></canvas><div class="grow"><b>${esc(q.name)}</b>${q === me ? ' <span class="gold">(you)</span>' : ''}${q.follower ? ' <span class="blue">following</span>' : ''}
-          <div class="small">${q.traits.map((t) => D.TRAITS[t].icon).join(' ')} · Lv${q.level} · ${D.ROLES[q.role].icon} ${D.ROLES[q.role].name}${q.injured ? ' · 🩸' : ''}${q.plague ? ' · 🦠 Infected' : ''}</div>
+        return `<button class="person" data-p="${q.id}"><canvas width="64" height="64" data-pc="${q.id}"></canvas><div class="grow"><b>${esc(q.name)}</b>${DZ.Turn.mark(q)}${q === me ? ' <span class="gold">(you)</span>' : ''}${q.follower ? ' <span class="blue">following</span>' : ''}
+          <div class="small">${q.traits.map((t) => D.TRAITS[t].icon).join(' ')} · Lv${q.level} · ${D.ROLES[q.role].icon} ${D.ROLES[q.role].name}${q.injured ? ' · 🩸' : ''}${q.plague ? ' · ' + (q.plague >= 4 ? '<b class="red">🦠 Dying</b>' : '🦠 Infected') : ''}</div>
           ${bar(E.mood(q), needCol(E.mood(q)), 'Mood ' + E.mood(q) + '%')}
           ${rel !== null ? `<div class="small" style="color:${B.relColor(rel)}">${B.relLabel(rel)} (${rel})</div>` : ''}
           <div class="small dim">${q !== me && q.ai.act ? DZ.AI.ACT_ICON[q.ai.act] + ' ' + q.ai.act : ''}</div></div></button>`;
@@ -13910,8 +13913,8 @@ DZ.DLC.register({
     const friends = Object.entries(q.rel).map(([id, v]) => ({ o: g.people.find((x) => x.id === id), v })).filter((x) => x.o && x.o.alive && x.o !== q).sort((a, b) => b.v - a.v);
     const talkM = M.active().find((m) => { const o = M.cur(m); return o && o.t === 'talk' && o.pid === q.id; });
     const near = U.dist(me.x, me.y, q.x, q.y) < 120;
-    UI.modal(`<div class="row"><canvas width="96" height="96" id="ppc"></canvas><div class="grow"><h2>${esc(q.name)}</h2><div>${D.BACKGROUNDS[q.background].name} · Lv ${q.level} · GS ${E.gearScore(q)}</div>
-        ${!isMe ? `<div style="color:${B.relColor(rel)}">${DZ.Love.label(q) || B.relLabel(rel)} (${rel})</div>` : ''}<div class="small">${q.injured ? '🩸 Injured ' : ''}${q.plague ? '🦠 Infected (day ' + q.plague + ') ' : ''}</div></div></div>
+    UI.modal(`<div class="row"><canvas width="96" height="96" id="ppc"></canvas><div class="grow"><h2>${esc(q.name)}${DZ.Turn.mark(q)}</h2><div>${D.BACKGROUNDS[q.background].name} · Lv ${q.level} · GS ${E.gearScore(q)}</div>
+        ${!isMe ? `<div style="color:${B.relColor(rel)}">${DZ.Love.label(q) || B.relLabel(rel)} (${rel})</div>` : ''}<div class="small">${q.injured ? '🩸 Injured ' : ''}${DZ.Turn.stage(q)}</div></div></div>
       ${msg ? `<div class="msg">${msg}</div>` : ''}
       <div class="small">${q.traits.map((t) => `${D.TRAITS[t].icon} <b>${D.TRAITS[t].name}</b> <span class="dim">${D.TRAITS[t].desc}</span>`).join('<br>')}</div>
       <div class="needs4">${[['🍗', q.needs.hunger], ['⚡', q.needs.energy], ['💬', q.needs.social], ['🎮', q.needs.fun]].map(([i, v]) => `<div>${i}${bar(v, needCol(v))}</div>`).join('')}</div>
@@ -15687,7 +15690,7 @@ DZ.DLC.register({
   // bites can infect, more often in the Dark Zone
   const dmg0 = E.damage; E.damage = function (e, d, src, o) {
     const r = dmg0.call(E, e, d, src, o);
-    if (e && e.kind === 'person' && !e.remote && e.alive && e.hp > 0 && src && src.kind === 'zombie' && !e.plague && !(S().cheats && S().cheats.god && e === G.player)) { const k = { easy: 0.4, hard: 1.4 }[S().diff] || 1; if (Math.random() < (inDZ(e.x, e.y) ? 0.1 : 0.035) * k) infect(e, ' by a bite'); }
+    if (e && e.kind === 'person' && !e.remote && e.alive && e.hp > 0 && src && src.kind === 'zombie' && !e.plague && !(S().cheats && S().cheats.god && e === G.player)) { const k = { easy: 0.4, hard: 1.4 }[S().diff] || 1; if (Math.random() < (inDZ(e.x, e.y) ? 0.14 : 0.055) * k) infect(e, ' by a bite'); }
     return r;
   };
   const travel0 = G.fastTravel; G.fastTravel = function (x, y, l) { const p = G.player; if (p.contaminated.length && inDZ(p.x, p.y) && !inDZ(x, y)) return DZ.UI.toast("☣️ You can't leave the Dark Zone with contaminated items. Extract or drop them first.", 'warn'); return travel0(x, y, l); };
@@ -15879,7 +15882,7 @@ DZ.DLC.register({
     DZ.Life.light(fn); DZ.Ruin.lights(fn, t);
     for (const s of W.sites || []) if (Math.abs(s.market.x / 2 - ox - bw / 2) < bw && Math.abs(s.market.y / 2 - oy - ih / 2) < ih) fn(s.market.x / 2, s.market.y / 2 - 8, 60, 0.9, '255,190,110');
   }
-  X.holes = function (lx, ox, oy, bw, ih, hidden) { const g = glow('0,0,0'); eachLight(ox, oy, bw, ih, hidden, (x, y, r, a) => { lx.globalAlpha = Math.min(1, a * 0.85); lx.drawImage(g, x - ox - r, y - oy - r, r * 2, r * 2); }); const p = G.player, v = p && p.inCar; if (v) for (let i = 1; i < 5; i++) { const r = 12 + i * 11, d = i * 24; lx.globalAlpha = 0.6; lx.drawImage(g, v.x / 2 - ox + Math.cos(v.angle) * d - r, v.y / 2 - oy + Math.sin(v.angle) * d - r, r * 2, r * 2); } lx.globalAlpha = 1; };
+  X.holes = function (lx, ox, oy, bw, ih, hidden) { const g = glow('0,0,0'), seen = (X.seen = []); eachLight(ox, oy, bw, ih, hidden, (x, y, r, a) => { seen.push([x * 2, y * 2, r * 3.6, a]); lx.globalAlpha = Math.min(1, a * 0.85); lx.drawImage(g, x - ox - r, y - oy - r, r * 2, r * 2); }); const p = G.player, v = p && p.inCar; if (v) for (let i = 1; i < 5; i++) { const r = 12 + i * 11, d = i * 24; lx.globalAlpha = 0.6; lx.drawImage(g, v.x / 2 - ox + Math.cos(v.angle) * d - r, v.y / 2 - oy + Math.sin(v.angle) * d - r, r * 2, r * 2); } lx.globalAlpha = 1; };
   X.night = function (c, ox, oy, bw, ih, hidden, dark) { // in screen space
     c.globalCompositeOperation = 'lighter';
     eachLight(ox, oy, bw, ih, hidden, (x, y, r, a, col, foot, win) => { c.globalAlpha = 0.34 * dark * a; c.drawImage(glow(col), x - ox - r, y - oy - r, r * 2, r * 2); if (foot) { c.globalAlpha = 0.3 * dark * a; c.drawImage(glow(col), x - ox - 26, foot - oy - 9, 52, 20); c.globalAlpha = 0.8 * dark * a; c.drawImage(glow('255,240,190'), x - ox - 8, y - oy - 12, 16, 16); } });
@@ -16200,7 +16203,7 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
       const e2 = e * 2 + 1; if (lum > 30 && !at(x + e2, y) && at(x - e2, y) && vy < 0.9) { r += (150 - r) * 0.2; g += (190 - g) * 0.22; c += (255 - c) * 0.26; } // cool light on the far edge
       if (vy < 0.2 && u > 0.2 && u < 0.62 && lum > 16 && lum < 150) { const q = Math.max(0, 1 - Math.abs(vy - 0.105 - (u - 0.4) * (u - 0.4) * 0.5) / 0.028) * (0.6 + 0.4 * hs(x >> 1, 3)); r += (255 - r) * q * 0.2; g += (240 - g) * q * 0.19; c += (215 - c) * q * 0.17; } // shine on hair and hats
       if (vy > 0.5 && vy < 0.93) { const q = 0.965 + hs(x >> 1, y >> 1) * 0.07; r *= q; g *= q; c *= q; } if (vy > 0.9) { const q = (vy - 0.9) * 2.4; r += (92 - r) * q; g += (74 - g) * q; c += (52 - c) * q; } // cloth grain, dusty boots
-      if (vr) { if (vr.includes('w')) { r *= 0.84; g *= 0.87; c *= 0.93; if (hs(x >> 1, y / 5 | 0) > 0.95 && u < 0.6) { r += (235 - r) * 0.34; g += (244 - g) * 0.36; c += (255 - c) * 0.4; } } if (vr.includes('b') && vy > 0.24) { const q = hs(x / (K * 1.6) | 0, y / (K * 1.4) | 0); if (q > 0.86) { r = r * 0.42 + 78; g *= 0.3; c *= 0.32; } else if (q < 0.09) { r = r * 0.7 + 22; g = g * 0.7 + 16; c = c * 0.7 + 9; } } if (vr.includes('s') && vy < 0.62) { let d = 0; const mx = Math.round(K * 1.5); while (d < mx && at(x, y - d - 1)) d++; if (d < mx * (0.45 + hs(x >> 1, 9) * 0.5)) { const q = 0.88 - d / mx * 0.3; r += (240 - r) * q; g += (247 - g) * q; c += (255 - c) * q; } } }
+      if (vr) { if (vr.includes('z')) { const q = r * 0.3 + g * 0.59 + c * 0.11, sk = q > 52 && r > c * 1.22 && r > g * 1.04; if (sk) { r = q * 0.78 + 8; g = q * 1.02 + 16; c = q * 0.72 + 6; } else { r = r * 0.62 + q * 0.2; g = g * 0.66 + q * 0.2; c = c * 0.6 + q * 0.18; } } if (vr.includes('w')) { r *= 0.84; g *= 0.87; c *= 0.93; if (hs(x >> 1, y / 5 | 0) > 0.95 && u < 0.6) { r += (235 - r) * 0.34; g += (244 - g) * 0.36; c += (255 - c) * 0.4; } } if (vr.includes('b') && vy > 0.24) { const q = hs(x / (K * 1.6) | 0, y / (K * 1.4) | 0); if (q > 0.86) { r = r * 0.42 + 78; g *= 0.3; c *= 0.32; } else if (q < 0.09) { r = r * 0.7 + 22; g = g * 0.7 + 16; c = c * 0.7 + 9; } } if (vr.includes('s') && vy < 0.62) { let d = 0; const mx = Math.round(K * 1.5); while (d < mx && at(x, y - d - 1)) d++; if (d < mx * (0.45 + hs(x >> 1, 9) * 0.5)) { const q = 0.88 - d / mx * 0.3; r += (240 - r) * q; g += (247 - g) * q; c += (255 - c) * q; } } }
       o[t] = r; o[t + 1] = g; o[t + 2] = c; } }
   }
   let flat = false; function build(img, fx, fy, w, h, K, eyes, white, vr, hi) {
@@ -16248,7 +16251,7 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
     if (h === undefined) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt); if (!h) return true;
     const a0 = opt.alpha != null ? opt.alpha : 1; x.save(); x.imageSmoothingEnabled = Math.abs(eff - K) > 0.02 || !!tr.b || Math.abs(tr.c) > 0.001; x.translate(X0, Y0); if (flip) x.scale(-1, 1); const ex = (h.x - C.ax) * sc, ey = (h.y - C.ay) * sc, ew = h.w * sc, eh = h.h * sc;
     if (inWorld && !G.lowFx && X.sun && X.sun.a > 0.08 && anim !== 'death') { const H2 = C.ay * sc, sh = shade(h); x.save(); x.globalAlpha = a0 * 0.24 * X.sun.a; x.imageSmoothingEnabled = true; x.transform(1, 0, -(flip ? -1 : 1) * X.sun.dx * 0.8 / H2, -8 / H2, 0, -2); x.drawImage(sh, ex, ey, ew, eh); x.restore(); }
-    x.globalAlpha = a0; if (!(inWorld && X.bend && X.bend(x, h.c, ex, ey, ew, eh, flip))) x.drawImage(h.c, ex, ey, ew, eh); if (opt.blink) { const w = get(img, f * C.w, sy, C.w, C.h, K, false, true, true); if (w) { x.globalAlpha = a0 * 0.65; x.drawImage(w.c, ex, ey, ew, eh); } } x.restore(); return true;
+    x.globalAlpha = a0; const im = inWorld && X.relit && DZ.Glow.on() ? X.relit(h, flip, K) : h.c; if (!(inWorld && X.bend && X.bend(x, im, ex, ey, ew, eh, flip))) x.drawImage(im, ex, ey, ew, eh); if (opt.blink) { const w = get(img, f * C.w, sy, C.w, C.h, K, false, true, true); if (w) { x.globalAlpha = a0 * 0.65; x.drawImage(w.c, ex, ey, ew, eh); } } x.restore(); return true;
   };
   const shades = new WeakMap(); function shade(h) { let s = shades.get(h); if (s) return s; s = cv(Math.ceil(h.w * 1.5), Math.ceil(h.h * 1.5)); const x = s.getContext('2d'); x.drawImage(h.c, 0, 0, s.width, s.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#142446'; x.fillRect(0, 0, s.width, s.height); shades.set(h, s); return s; }
 
@@ -16982,7 +16985,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     for (const a of W.areas) { let l = [], e = 0, h = 0; if (a.site) { const s = W.site(a.site); l = W.buildings.filter((b) => b.site === a.site && free(b)); e = 1; h = s.town ? 3 : 1; } else if (a.post) { l = W.buildings.filter((b) => b.post === a.post && free(b)); e = 1; h = 2; } else if (a.dist) { l = W.buildings.filter((b) => b.dist === a.dist && free(b)); l = [...mix(l.filter((b) => ['apartments', 'hotel', 'school', 'library', 'firestation', 'motel', 'clinic', 'diner', 'bar'].includes(b.type))), ...mix(l.filter((b) => !['apartments', 'hotel', 'school', 'library', 'firestation', 'motel', 'clinic', 'diner', 'bar'].includes(b.type)))]; e = 1; h = 2; } else if (a.kind === 'route' && !a.hw) { l = mix(W.buildings.filter((b) => b.route === a.i && free(b))); e = rnd() < 0.18 && l.length > 1 ? 1 : 0; h = rnd() < 0.55 ? 1 : 0; } if (!a.dist) l = mix(l); l.slice(0, e).forEach((b, i) => mk('enclave', b, a, i)); l.slice(e, e + h).forEach((b, i) => mk('hider', b, a, i)); }
     return list;
   };
-  const body = (id, seed, name, x, y, o) => { const e = seeded(seed, () => ({ app: Object.assign(E.randomAppearance(), { px: DZ.Doll ? DZ.Doll.fromId(id) : null }), nm: U.pick(D.FIRST) + ' ' + U.pick(D.LAST), angle: Math.random() * 6 })); const h = Object.assign({ id, kind: 'human', faction: 'folk', folk: 1, app: e.app, name: name || e.nm, x, y, home: { x, y }, r: 12, hp: 100, maxHp: 100, angle: e.angle, speed: 60, state: 'patrol', t: Math.random() * 4, path: null, moving: false, weapon: null }, o || {}); X.suit(h); return h; };
+  const body = (id, seed, name, x, y, o) => { const e = seeded(seed, () => ({ app: Object.assign(E.randomAppearance(), { px: DZ.Doll ? DZ.Doll.fromId(id) : null }), nm: D.nameFor(DZ.Doll ? DZ.Doll.fromId(id).sex : null) + ' ' + U.pick(D.LAST), angle: Math.random() * 6 })); const h = Object.assign({ id, kind: 'human', faction: 'folk', folk: 1, app: e.app, name: name || e.nm, x, y, home: { x, y }, r: 12, hp: 100, maxHp: 100, angle: e.angle, speed: 60, state: 'patrol', t: Math.random() * 4, path: null, moving: false, weapon: null }, o || {}); X.suit(h); return h; };
   const floorOf = (b, n) => { const l = [], d = b.doors[0]; for (let y = b.y + 1; y < b.y + b.h - 1; y++) for (let x = b.x + 1; x < b.x + b.w - 1; x++) if (W.tile(x, y) === T.FLOOR && Math.hypot(x - d.x, y - d.y) > 1.9 && !(b.conts || []).some((i) => W.containers[i].tx === x && W.containers[i].ty === y)) l.push([x, y]); const r = U.rng(b.i * 7 + 1); return Array.from({ length: n }, () => { const q = l.length ? l.splice(Math.floor(r() * l.length), 1)[0] : [d.x, d.y]; return { x: (q[0] + 0.5) * TS, y: (q[1] + 0.5) * TS }; }); };
   X.body = body; X.floorOf = floorOf; X.gone = (g) => { const q = gs(g); return !!q.gone && S().day < q.gone; }; // nobody home until this day
   X.members = function (g) { const q = gs(g); if (q.gone && S().day >= q.gone) { q.gone = 0; q.gen++; q.stage = 0; q.t = 0; } if (g.m && g.gen === q.gen) return g.m; g.gen = q.gen; const f = floorOf(g.b, g.n); g.m = f.map((p, i) => body(`${g.id}:${i}:${q.gen}`, g.seed + i * 101 + q.gen * 977, null, p.x, p.y, { grp: g, idx: i, lead: i === 0 })); if (q.took) g.m = g.m.filter((h) => !q.took.includes(h.idx)); return g.m; };
@@ -19646,6 +19649,94 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   };
 })();
 
+</script>
+  <script>
+// Dead Zone: Haven — light on characters: the sun, the moon, fires, lamps, headlights and gun flashes brighten the side that faces them.
+// The sprites themselves are not changed. Each finished frame is measured once, then lit copies are kept and reused.
+(function () {
+  const G = DZ.G, HD = DZ.HD, Pack = DZ.Pack, W = DZ.World, Gfx = DZ.Gfx; const X = (DZ.Glow = {}); X.on = () => G.settings.glow !== false && HD.on() && !G.lowFx && Gfx.on();
+  const box = (a, w, h, r) => { const t = new Float32Array(a.length), b = new Float32Array(a.length), d = 2 * r + 1; for (let y = 0; y < h; y++) { const o = y * w; let s = 0; for (let i = -r; i <= r; i++) s += a[o + Math.min(w - 1, Math.max(0, i))]; for (let x = 0; x < w; x++) { t[o + x] = s / d; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } } for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) s += t[Math.min(h - 1, Math.max(0, i)) * w + x]; for (let y = 0; y < h; y++) { b[y * w + x] = s / d; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } } return b; };
+  // once per frame of animation: soft coloured outlines, cool shadows and warm lights, and which way every spot faces
+  function measure(h, K, night) {
+    const w = h.c.width, H = h.c.height, id = h.c.getContext('2d').getImageData(0, 0, w, H), d = id.data, N = w * H, S = Math.max(1, Math.round(K)), A = new Float32Array(N), L = new Float32Array(N), LA = new Float32Array(N), wt = new Float32Array(N), c = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+    for (let i = 0; i < N; i++) { const q = i * 4; A[i] = d[q + 3] / 255; L[i] = d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11; LA[i] = L[i] * A[i]; const k = L[i] > 46 ? A[i] : 0; wt[i] = k; for (let j = 0; j < 3; j++) c[j][i] = d[q + j] * k; }
+    const ht = box(box(A, w, H, S * 2), w, H, S * 2), E = box(A, w, H, S), hl = box(LA, w, H, Math.max(1, S >> 1)), Q = box(wt, w, H, S * 2), C = c.map((q) => box(q, w, H, S * 2)), n = new Int8Array(N * 2), f = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, q = i * 4; if (A[i] < 0.06) continue; let r = d[q], g = d[q + 1], b = d[q + 2]; const l = L[i], line = l < 48; if (line && Q[i] > 0.05) { const k = night ? 0.36 : 0.5, m = Math.min(1, (48 - l) / 30) * (E[i] < 0.97 ? 1 : 0.55); r += (C[0][i] / Q[i] * k - r) * m; g += (C[1][i] / Q[i] * k - g) * m; b += (C[2][i] / Q[i] * k * 1.12 - b) * m; }
+      if (l < 120) { const k = (1 - l / 120) * 0.32; r -= r * k * 0.55; b += (18 + b * 0.35) * k; } else { const k = (l - 120) / 135 * 0.2; r += r * k * 0.6; g += g * k * 0.25; b -= b * k * 0.5; } d[q] = r > 255 ? 255 : r; d[q + 1] = g > 255 ? 255 : g; d[q + 2] = b > 255 ? 255 : b < 0 ? 0 : b;
+      if (line && E[i] >= 0.9) continue; f[i] = line ? 1 : 2; const x0 = Math.max(0, x - S), x1 = Math.min(w - 1, x + S), y0 = Math.max(0, y - S), y1 = Math.min(H - 1, y + S); let nx = -(ht[y * w + x1] - ht[y * w + x0]) * 3.2 - (hl[y * w + x1] - hl[y * w + x0]) / 510, ny = -(ht[y1 * w + x] - ht[y0 * w + x]) * 3.2 - (hl[y1 * w + x] - hl[y0 * w + x]) / 510; const z = Math.hypot(nx, ny); if (z > 1) { nx /= z; ny /= z; } n[i * 2] = nx * 127; n[i * 2 + 1] = ny * 127; }
+    return { id, n, f, L, w, h: H, N, lit: new Map() };
+  }
+  function paint(P, ls) {
+    const c = document.createElement('canvas'); c.width = P.w; c.height = P.h; const x = c.getContext('2d'), out = x.createImageData(P.w, P.h), o = out.data, s = P.id.data; o.set(s);
+    for (let i = 0; i < P.N; i++) { const f = P.f[i]; if (!f) continue; const nx = P.n[i * 2] / 127, ny = P.n[i * 2 + 1] / 127, l = P.L[i], q = i * 4; let r = o[q], g = o[q + 1], b = o[q + 2]; for (const u of ls) { const v = nx * u.x + ny * u.y; if (v > 0.16) { const k = (v > 0.5 ? 0.95 : 0.42) * u.k * (f === 1 ? 0.75 : 1) * (1 - Math.max(0, l - 110) / 145 * 0.62), e = 0.35 + l / 255 * 0.65; r += (u.c[0] * e - r * 0.25) * k; g += (u.c[1] * e - g * 0.25) * k; b += (u.c[2] * e - b * 0.25) * k; } else if (v < -0.3) { const k = Math.min(0.62, 0.36 * u.k); r *= 1 - k * 1.15; g *= 1 - k; b *= 1 - k * 0.55; } } o[q] = r; o[q + 1] = g; o[q + 2] = b; }
+    x.putImageData(out, 0, 0); return c;
+  }
+
+  // ---------- what shines on whom
+  const DIR = [...Array(8)].map((_, i) => [Math.cos(i * Math.PI / 4) * 0.95, Math.sin(i * Math.PI / 4) * 0.95]), LV = [0, 0.6, 1.15, 1.8], WARM = [255, 170, 84], WHITE = [255, 236, 190]; let env = null, cur = null, ms = 0, lamps = [], flashes = [];
+  function look() { // once per picture
+    const m = G.state.time % 1440, night = G.isNight(), s = HD.sun; lamps = night && Gfx.seen ? Gfx.seen : []; flashes = G.fx.filter((f) => f.t === 'flash'); const v = G.player && G.player.inCar; if (night && v) lamps = lamps.concat([[v.x + Math.cos(v.angle) * 60, v.y + Math.sin(v.angle) * 60, 230, 1, v]]);
+    if (night) env = { k: 'n', x: 0.5, y: -0.8, s: 0.22, c: [120, 160, 255] }; else if (!s || !(s.a > 0.08)) env = { k: 'o', x: 0, y: -0.95, s: 0.35, c: [225, 235, 250] }; else { const lo = m < 450 || m > 990; env = { k: (lo ? 'l' : 'd'), x: s.dx > 0.15 ? -0.6 : s.dx < -0.15 ? 0.6 : 0, y: -0.75, s: s.a > 0.35 ? 0.75 : 0.5, c: lo ? [255, 206, 140] : [255, 232, 180] }; }
+  }
+  const sector = (dx, dy) => (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+  X.for = function (e) { let sec = 0, lv = 0, fl = 0; for (const f of flashes) { const dx = f.x - e.x, dy = f.y - e.y, d = Math.hypot(dx, dy); if (d < 130) { sec = sector(dx, dy); lv = d < 60 ? 3 : 2; fl = 1; } } if (!fl) { let bk = 0.12; for (const l of lamps) { if (l[4] && l[4] === e.inCar) continue; const dx = l[0] - e.x, dy = l[1] - e.y, d = Math.hypot(dx, dy); if (d > l[2]) continue; const k = (1 - d / l[2]) * l[3]; if (k > bk) { bk = k; sec = sector(dx, dy); lv = k > 0.62 ? 3 : k > 0.34 ? 2 : 1; } } } return { sec, lv, fl, in: !!W.buildingAt(e.x, e.y) }; };
+  HD.relit = function (h, flip, K) {
+    if (!env) return h.c; const q = cur || { sec: 0, lv: 0, fl: 0 }, ns = G.isNight(), fr = HD.frame.n; let P = h.lit; if (!P || P.night !== ns) { if (ms <= 0) return P && P.last ? P.last : h.c; const t = performance.now(); if (P) drop(h); P = h.lit = measure(h, K, ns); P.night = ns; total += P.N * 2; live.add(h); ms -= performance.now() - t; } P.at = fr;
+    const sec = flip ? (12 - q.sec) % 8 : q.sec, ex = q.in ? 0 : flip ? -env.x : env.x, k = (q.in ? 'i' : env.k + (ex > 0 ? 'r' : ex < 0 ? 'l' : 'c') + env.s) + (q.lv ? sec * 10 + q.lv + (q.fl ? 'f' : '') : ''); let c = P.lit.get(k); if (c) return (P.last = c);
+    if (ms <= 0) return P.last || h.c; const t = performance.now(), ls = [q.in ? { x: 0, y: -0.95, k: 0.3, c: [255, 240, 215] } : { x: ex, y: env.y, k: env.s, c: env.c }]; if (q.lv) ls.push({ x: DIR[sec][0], y: DIR[sec][1], k: LV[q.lv], c: q.fl ? WHITE : WARM }); c = paint(P, ls); if (P.lit.size > 10) { P.lit.delete(P.lit.keys().next().value); total -= P.N; } P.lit.set(k, c); total += P.N; ms -= performance.now() - t; if (total > 9e6) sweep(); return (P.last = c);
+  };
+  let total = 0; const live = new Set(), drop = (h) => { if (!h.lit) return; total -= h.lit.N * (2 + h.lit.lit.size); h.lit = null; live.delete(h); }, sweep = () => { const l = [...live].sort((a, b) => a.lit.at - b.lit.at); for (const h of l) { if (total < 6e6 || h.lit.at === HD.frame.n) break; drop(h); } }; X.stats = () => [live.size, total];
+  const fr = HD.frame; HD.frame = function () { ms = 5; cur = null; HD.frame.n++; env = null; return fr.apply(this, arguments); }; HD.frame.n = 0;
+  const dc = Pack.drawChar; Pack.drawChar = function (x, e) { if (x !== HD.world || !e || !X.on()) return dc.apply(this, arguments); if (!env) look(); const p = cur; cur = X.for(e); try { return dc.apply(this, arguments); } finally { cur = p; } };
+  DZ.Guide.sw.push(['glow', 'Light on characters']);
+})();
+
+// Dead Zone: Haven — the bitten come back: anyone who dies infected, or is killed by the infected, rises as a zombie where they fell, Haven included
+(function () {
+  const U = DZ.U, W = DZ.World, D = DZ.Data, E = DZ.E, G = DZ.G, B = DZ.Base, UI = DZ.UI, Pack = DZ.Pack, TS = U.TILE; const X = (DZ.Turn = {}); const S = () => G.state, guest = () => G.net && G.net.isGuest, first = (n) => String(n).split(' ')[0], esc = U.esc; let down = [];
+  // ---------- male or female
+  X.sex = (q) => (q && q.app && q.app.px && q.app.px.sex) || null; X.mark = (q) => { const s = X.sex(q); return s ? `<span class="sx ${s}" title="${s === 'f' ? 'Female' : 'Male'}">${s === 'f' ? '♀' : '♂'}\uFE0E</span>` : ''; };
+  const css = document.createElement('style'); css.textContent = '.sx{font:900 1.35em system-ui,sans-serif;margin-left:.3em}.sx.f{color:#ff8fc8}.sx.m{color:#7cc4ff}'; document.head.appendChild(css);
+  const mp = E.makePerson; E.makePerson = function (o) { const p = mp.apply(this, arguments), px = p.app && p.app.px; if (px && DZ.Doll) { const n = first(p.name), s = D.NAMESEX[n]; if (s && s !== px.sex) { if (!(o && o.name)) p.name = D.nameFor(px.sex) + p.name.slice(n.length); else if (!(o && o.app)) p.app.px = DZ.Doll.random(null, s); } } return p; };
+
+  const sh = E.spawnHuman; E.spawnHuman = function (f) { const h = sh.apply(this, arguments), px = f === 'stranger' && h && h.app && h.app.px, s = px && D.NAMESEX[first(h.name)]; if (s && s !== px.sex) h.app.px = DZ.Doll.random(null, s); return h; };
+
+  // ---------- dying
+  const where = (x, y) => { const z = W.zoneAt(x, y); if (z === W.Z.BASE) return ' inside Haven'; const b = W.buildingAt(x, y); return b && S().own && b.i === S().own.b ? ' inside your base' : ''; };
+  X.stage = (q) => (q.plague >= 4 ? '🦠 Dying: antidote now or they turn' : q.plague ? `🦠 Infected (day ${q.plague} of 4)` : '');
+  X.fall = function (p) { if (down.some((d) => d.p === p)) return; const it = Object.values(p.gear || {}).filter(Boolean).concat((p.pack || []).filter((i) => i.kind !== 'cons')).slice(0, 7); down.push({ p, x: p.x, y: p.y, t: 6, it, a: Math.random() < 0.5 ? 1 : -1 }); UI.toast(`🦠 ${esc(first(p.name))} was bitten. The body will not stay down…`, 'warn'); };
+  const pd = G.onPersonDown; G.onPersonDown = function (p, k) { const was = p.alive, r = pd.apply(this, arguments); if (was && !p.alive && !guest() && (p.plague || (k && k.kind === 'zombie'))) X.fall(p); return r; };
+  B.turn = function (p) { if (!p.turnAt || p.turnAt < S().time) p.turnAt = S().time + U.rand(150, 840); };
+  function die(p) {
+    if (p.inCar && DZ.Crew) DZ.Crew.out(p); const away = !p.onMap; p.alive = false; p.onMap = false; p.follower = false; B.alive().forEach((o) => E.addMoodlet(o, 'loss_' + p.id, 'Lost ' + first(p.name), -20, 48)); S().graves.push({ name: p.name, day: S().day, cause: 'Died of the infection' });
+    if (away) return UI.toast(`☠️ ${esc(p.name)} died of the infection out there and turned`, 'warn'); UI.toast(`☠️ ${esc(p.name)} died of the infection${where(p.x, p.y)}`, 'warn'); X.fall(p);
+  }
+
+  // ---------- rising
+  function rise(d) {
+    const p = d.p, me = G.player, w = where(d.x, d.y); const near = G.people.filter((q) => q.alive && q.onMap && q !== me && U.dist(q.x, q.y, d.x, d.y) < 800);
+    if (U.dist(d.x, d.y, me.x, me.y) > 1500) { // nobody is looking: the others have to deal with it
+      if (!near.length) return UI.toast(`🧟 ${esc(first(p.name))} has turned`, 'warn'); const g = near.find((q) => q.role === 'guard') || near.find((q) => q.gear.weapon || q.gear.melee) || near[0], v = U.pick(near); if (Math.random() < (g.role === 'guard' ? 0.75 : 0.5)) UI.toast(`🧟 ${esc(first(p.name))} turned${w}. ${esc(first(g.name))} put them down in time`, 'warn'); else { v.injured = 1; v.hp = Math.min(v.hp, v.maxHp * 0.4); if (Math.random() < 0.6) DZ.Dark.infect(v, ''); UI.toast(`🧟 ${esc(first(p.name))} turned${w} and hurt ${esc(first(v.name))}`, 'warn'); } return;
+    }
+    const t = [me, ...near].filter((q) => q.alive).sort((a, b) => U.dist(a.x, a.y, d.x, d.y) - U.dist(b.x, b.y, d.x, d.y))[0]; const z = E.spawnZombie('runner', d.x, d.y, { state: 'chase', target: t, turned: 1, host: p, name: p.name }); z.hp = z.maxHp = Math.round(z.maxHp * (2.4 + (p.level || 1) * 0.06)); z.wpn = null; z.riseT = 0; z.sack = d.it; UI.toast(`🧟 ${esc(p.name)} has turned${w}!`, 'warn'); DZ.Audio.play('hit'); G.shake = Math.min(8, G.shake + 3); G.noise(d.x, d.y, 420, z);
+  }
+  let wt = 0; const up = G.update; G.update = function (dt) { up(dt); if (!S() || !G.running || guest() || G.battle) return; for (let i = down.length - 1; i >= 0; i--) { const d = down[i]; d.t -= dt; if (d.t <= 0) { down.splice(i, 1); rise(d); } } wt -= dt; if (wt > 0) return; wt = 0.5; for (const p of G.people) { if (!p.alive || p === G.player) continue; if (!p.plague) { if (p.turnAt) p.turnAt = 0; continue; } if (p.plague < 4) continue; if (!p.turnAt) B.turn(p); p.hp = Math.min(p.hp, p.maxHp * 0.35); if (S().time >= p.turnAt) die(p); } };
+  const ls = G.loadSave; G.loadSave = function (d) { down = []; return ls(d); };
+  const kl = E.kill; E.kill = function (e, src) { const t = e && e.turned && !e.rest; const r = kl.apply(this, arguments); if (t) { e.rest = 1; UI.toast(`🕯️ ${esc(e.name)} is at rest. Their things are on the ground`, 'gold'); if (src === G.player || (src && src.owner === G.player)) E.addMoodlet(G.player, 'rest_' + e.id, `Put ${first(e.name)} to rest`, -8, 24); } return r; };
+
+  // ---------- looks: the same person, grey-green and bloody
+  const co = Pack.charOf; Pack.charOf = function (e) { return e && e.turned && e.host ? co.call(Pack, e.host) : co.call(Pack, e); }; const va = DZ.Move.variant; DZ.Move.variant = function (e) { const v = va(e); return e && e.turned ? (v.includes('b') ? v : v + 'b') + 'z' : v; };
+  const dc = Pack.drawChar; Pack.drawChar = function (x, e) { if (!e || !e.turned || x === DZ.HD.world) return dc.apply(this, arguments); const v = DZ.HD.variant; DZ.HD.variant = 'bz'; try { return dc.apply(this, arguments); } finally { DZ.HD.variant = v; } };
+  X.draw = function (add, c, t, inside) { for (const d of down) { const b = W.buildingAt(d.x, d.y); if (b && !b.base ? !inside || inside.i !== b.i : inside && b !== inside) continue; const x = d.x / 2, y = d.y / 2; add(y, () => { c.fillStyle = 'rgba(110,16,20,.55)'; c.beginPath(); c.ellipse(x, y + 5, 13, 5, 0, 0, 7); c.fill(); const k = d.t < 2 ? Math.sin(t * 40) * 0.05 * (2 - d.t) : 0; c.save(); c.translate(x, y + 3); c.rotate(d.a * 1.5 + k); try { Pack.drawChar(c, d.g || (d.g = Object.assign(Object.create(d.p), { gear: Object.assign({}, d.p.gear, { weapon: null, sidearm: null, melee: null }), swingT: 0, moving: false })), 0, 10, 0, false, 0, 0, false); } finally { c.restore(); } }); } };
+  // names, sex and sickness over the people near you
+  const ov = DZ.Coop.over; DZ.Coop.over = function (c, at, T, inB) {
+    const r = ov.apply(this, arguments), me = G.player; if (!me || G.battle || G.settings.names === false) return r; const put = (q, up, txt, col, sym, sc) => { const a = at(q.x, q.y, up); c.save(); c.font = `800 ${4.3 * T}px system-ui,sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 1.3 * T; c.strokeStyle = 'rgba(12,16,28,.85)'; const f0 = c.font, w = c.measureText(txt).width; let s = 0; if (sym) { c.font = `900 ${6.6 * T}px system-ui,sans-serif`; s = c.measureText(sym).width + T * 0.8; } const x = a.x - (w + s) / 2; if (sym) { c.strokeText(sym, x, a.y + T * 0.7); c.fillStyle = sc; c.fillText(sym, x, a.y + T * 0.7); c.font = f0; } c.strokeText(txt, x + s, a.y); c.fillStyle = col; c.fillText(txt, x + s, a.y); c.restore(); };
+    const who = (q, rg) => { if (!q || q === me || q.inCar || q.ride || !inB(q)) return; const sick = q.plague > 0, d = U.dist2(q.x, q.y, me.x, me.y); if (d > (sick ? 420 : rg) ** 2) return; const s = X.sex(q); put(q, 27, first(q.name) + (sick ? ' 🦠' : ''), q.plague >= 4 ? (Math.sin(performance.now() / 160) > 0 ? '#ff5a4a' : '#ffd0c8') : sick ? '#d8f06a' : '#fff', s ? (s === 'f' ? '♀\uFE0E' : '♂\uFE0E') : '', s === 'f' ? '#ff8fc8' : '#7cc4ff'); };
+    for (const q of G.people) if (q.alive && q.onMap && !DZ.Floors.below(q)) who(q, 150); for (const h of DZ.Folk.live) who(h, 110); for (const h of G.humans) if (h.faction === 'stranger' && h.hp > 0) who(h, 150); for (const z of G.zombies) if (z.turned && z.hp > 0 && inB(z)) put(z, 27, first(z.name), '#ff6a5a'); return r;
+  };
+  DZ.Guide.sw.push(['names', 'Names and ♀ ♂ over people nearby']);
+})();
 </script>
   <script>
 // Dead Zone: Haven — boot
