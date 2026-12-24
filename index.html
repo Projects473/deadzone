@@ -253,7 +253,12 @@ body.cam-behind #stickR { display: none !important; }
 
 body.cam-behind.touch #weapon { bottom: calc(56px + var(--sab)); }
 @media (orientation: portrait) { body.cam-behind.touch #weapon { bottom: calc(110px + var(--sab)); } }
-body.driving #otsBtns, body.driving #actions { display: none !important; }
+body.driving #otsBtns { display: block !important; }
+body.driving:not(.touch) #otsBtns { display: none !important; }
+body.driving #otsBtns .ots-cover, body.driving #otsBtns .ots-ads, body.driving #otsBtns .ots-battle { display: none !important; }
+body.driving #actions .act { display: none !important; }
+body.driving #actions .act[data-act="swap"], body.driving #actions .act[data-act="reload"], body.driving #actions .act[data-act="heal"], body.driving.biking #actions .act[data-act="melee"] { display: flex !important; align-items: center; justify-content: center; }
+body.driving #actions { direction: rtl; }
 @media (orientation: portrait) {
   body.cam-behind .tc { top: calc(112px + var(--sat)); bottom: auto; left: calc(8px + var(--sal)); right: auto; transform: none; align-items: flex-start; }
   body.cam-behind #resBar { max-width: 46vw; }
@@ -1871,9 +1876,9 @@ window.DZ = window.DZ || {};
     let hitAny = false;
     const check = (e) => {
       if (!e.hp || e.hp <= 0 || e === p || !E.hostile(p, e)) return;
-      const d = U.dist(p.x, p.y, e.x, e.y) - e.r; if (d > m.reach) return;
+      const d = U.dist(p.x, p.y, e.x, e.y) - e.r; if (d > m.reach + (p.inCar ? 20 : 0)) return;
       if (Math.abs(U.angDiff(p.angle, U.ang(p.x, p.y, e.x, e.y))) > m.arc / 2 + 0.25) return;
-      let dmg = m.dmg * st.dmgMult * (1 + p.pskills.fighting * 0.08); const crit = Math.random() * 100 < st.crit + 10; if (crit) dmg *= 1.6;
+      let dmg = m.dmg * st.dmgMult * (1 + p.pskills.fighting * 0.08) * (p.inCar ? 1 + Math.abs(p.inCar.speed) / 700 : 1); const crit = Math.random() * 100 < st.crit + 10; if (crit) dmg *= 1.6;
       E.damage(e, dmg, p, { crit, angle: p.angle, knock: 26 }); hitAny = true;
     };
     G.zombies.forEach(check); G.humans.forEach(check); DZ.Wild.list.forEach(check); G.hearts().forEach(check);
@@ -14347,7 +14352,7 @@ DZ.DLC.register({
   G.updatePlayer = function (dt) {
     const p = G.player, S = G.state; if (!p || !p.alive) return;
     const st = E.stats(p);
-    if (G._drv !== !!p.inCar) { G._drv = !!p.inCar; document.body.classList.toggle('driving', G._drv); }
+    { const dv = p.inCar ? (DZ.Moto.is(p.inCar) ? 2 : 1) : 0; if (G._drv !== dv) { G._drv = dv; document.body.classList.toggle('driving', dv > 0); document.body.classList.toggle('biking', dv === 2); } }
     p.maxHp = st.maxHp; if (p.hp > p.maxHp) p.hp = p.maxHp;
     // timers
     p.fireCd = (p.fireCd || 0) - dt; p.meleeCd = (p.meleeCd || 0) - dt; p.swingT = Math.max(0, (p.swingT || 0) - dt); p.throwT = Math.max(0, (p.throwT || 0) - dt); p.killerT = Math.max(0, (p.killerT || 0) - dt); p.combatT = Math.max(0, (p.combatT || 0) - dt);
@@ -14355,7 +14360,7 @@ DZ.DLC.register({
     if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0 && p.onReload) { p.onReload(); p.onReload = null; } }
     if (st.talents.has('unbreakable') && !p.combatT) p.hp = Math.min(p.maxHp, p.hp + 2 * dt);
     if ((W.zoneAt(p.x, p.y) === W.Z.BASE || W.zoneAt(p.x, p.y) === 8) && !p.combatT && !p.plague) p.hp = Math.min(p.maxHp, p.hp + 0.6 * dt);
-    if (p.inCar) G.driveCar(p, dt);
+    if (p.inCar) { G.driveCar(p, dt); if (p.inCar) DZ.Moto.fight(p); }
     else if (G.settings.gfx === 'px') G.pxControl(p, st, dt);
     else if (I.ots()) G.otsControl(p, st, dt);
     else {
@@ -14386,13 +14391,13 @@ DZ.DLC.register({
       p.aimingNow = aiming; G.aimShown = aiming && G.settings.showAim;
       if (fire && !G.searching) { const w = p.gear[p.wslot]; if (w) { if (w.ammoIn <= 0 && p.ammo <= 0 && I.touch) { if (!p.noAmmoT || G.t > p.noAmmoT) { p.noAmmoT = G.t + 2; E.reload(p); } } else E.fire(p, p.angle, true); } }
     }
-    if (I.take('melee')) E.melee(p);
+    if (I.take('melee')) { if (p.inCar) DZ.Moto.swing(p); else E.melee(p); }
     if (p.swingT > 0.17) G.fx.push({ t: 'swing', x: p.x, y: p.y, r: 30, a: p.angle, life: 0.15 });
     if (I.take('reload')) E.reload(p);
     if (I.take('battle')) DZ.Battle.start();
     if (I.take('holster')) { p.holstered = !p.holstered; p.drawT = p.holstered ? 0 : 0.35; DZ.UI.toast(p.holstered ? '🎒 Weapon holstered (faster, quieter)' : '🔫 Weapon drawn', 'dim'); }
     if (p.drawT > 0) p.drawT -= dt;
-    if (I.take('swap')) G.cycleWeapon(p);
+    if (I.take('swap')) { G.cycleWeapon(p); if (p.inCar && !DZ.Moto.is(p.inCar) && p.wslot === 'melee') G.cycleWeapon(p); }
     if (I.take('heal')) G.quickHeal();
     if (I.take('grenade')) G.useGrenade();
     if (I.take('skill1')) G.useSkill(0);
@@ -14574,7 +14579,7 @@ DZ.DLC.register({
   };
   G.enterCar = function (v) {
     const p = G.player; if (v.dead) return; p.inCar = v; p.cover = null; p.coverMove = null; p.adsNow = false; p.crouch = false; v.driver = p;
-    p.x = v.x; p.y = v.y; G.searching = null; DZ.UI.toast(DZ.Moto.i(v) + ' Point the stick where you want to go. Let go to brake.', 'dim'); DZ.Audio && DZ.Audio.play('swing');
+    p.x = v.x; p.y = v.y; G.searching = null; DZ.UI.toast(DZ.Moto.i(v) + ' Point the stick to drive, let go to brake. FIRE shoots' + (DZ.Moto.is(v) ? ', 🔪 swings' : ''), 'dim'); DZ.Audio && DZ.Audio.play('swing');
   };
   G.exitCar = function () {
     const p = G.player, v = p.inCar; if (!v) return; p.inCar = null; v.driver = null; v.speed = 0;
@@ -18370,6 +18375,20 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const broken = (s) => { const C = DZ.Cars, n = s.need, K = X.KINDS[s.kind]; C.dlg(`🔧 Broken-down ${K.name.toLowerCase()}`, `It won't start. To fix it you need:<br>${C.list(n)}<br><small class="dim">${C.WHERE}</small>`, [{ l: '🔧 Fix the motorcycle', p: 1, d: 'Takes 45 minutes', off: !C.can(n), f: () => C.work(45, '🏍️ It roars into life! Remember to fill it up', () => { C.pay(n); X.takeSpot(s, { fuel: 10, hp: Math.round(K.hp * 0.7) }); E.addXp(G.player, 60); E.trainSkill(G.player, 'wits', 8); }) }, { l: '🪛 Strip it for parts', d: 'Takes 20 minutes. Nothing is left of it', f: () => C.work(20, '', () => { mark(s.k); const k = !n.engine ? 'engine' : !n.battery ? 'battery' : 'tire'; E.addToPack(G.player, { kind: 'cons', id: k, n: 1 }); G.giveRes(G.player, 'materials', 1); setTimeout(() => UI.toast(`Found: ${D.CONSUMABLES[k].icon} ${D.CONSUMABLES[k].name}, 🧱 materials`, 'gold'), 50); }) }, { l: 'Leave it', f: () => {} }]); };
   const ci = DZ.Cars.interact; DZ.Cars.interact = function (offer) { ci.apply(this, arguments); const p = G.player; if (W.buildingAt(p.x, p.y)) return; build(); for (const s of spots) { if (Math.abs(s.x - p.x) > 60 || Math.abs(s.y - p.y) > 60 || gone(s)) continue; if (s.bad) { if (!guest()) offer(s.x, s.y, 56, '🔧 Broken-down motorcycle', () => broken(s)); } else offer(s.x, s.y, 60, `🏍️ Ride ${X.KINDS[s.kind].name.toLowerCase()} (⛽ ${s.fuel}%)`, () => G.enterCar(X.takeSpot(s))); } };
 
+  // ---------- fighting from the saddle or the driver's seat: guns from any vehicle, melee weapons from a motorcycle only
+  const I = DZ.Input;
+  const threat = (p, max, fwd) => { let best = null, bs = 1e9; for (const [l, wild] of [[G.zombies], [G.humans], [G.hearts()], [DZ.Wild.aim(), 1]]) for (const e of l) { if (e.hp <= 0 || (e.kind === 'human' && !E.hostile(p, e))) continue; const d = U.dist(p.x, p.y, e.x, e.y) - (e.r || 0); if (d > max) continue; const da = Math.abs(U.angDiff(p.inCar.angle, U.ang(p.x, p.y, e.x, e.y))); if (wild && da > 0.6) continue; const sc = d + da * fwd + (wild ? 150 : 0); if (sc < bs && W.los(p.x, p.y, e.x, e.y)) { bs = sc; best = e; } } return best; };
+  const show = (p, a, t, m) => { p.sadA = a; p.sadT = G.t + t; p.sadM = !!m; };
+  X.swing = function (p) { if (!X.is(p.inCar)) return UI.toast('Too cramped in here. Use a gun, or swing from a motorcycle', 'dim'); const m = p.gear.melee; if (!m || p.meleeCd > 0) return; const e = threat(p, m.reach + 20, 12), a0 = p.angle, a = e ? U.ang(p.x, p.y, e.x, e.y) : p.inCar.angle; p.angle = a; show(p, a, 0.35, 1); E.melee(p); p.angle = a0; };
+  X.fight = function (p) {
+    const fire = I.fireHeld() || I.held.has('ads') || (I.aim.active && I.aim.fire); if (!fire) { p.firedOnce = false; p.drawn = 0; return; }
+    const bike = X.is(p.inCar); let slot = p.wslot; if (slot === 'melee' && bike) { I.take('fire'); return X.swing(p); }
+    if (slot === 'melee' || !p.gear[slot]) { slot = p.gear.weapon ? 'weapon' : p.gear.sidearm ? 'sidearm' : null; if (!slot) { if (bike) return X.swing(p); if (!p.noAmmoT || G.t > p.noAmmoT) { p.noAmmoT = G.t + 2; UI.toast('You need a gun to shoot from a car', 'warn'); } return; } p.wslot = slot; UI.refreshHud && UI.refreshHud(true); }
+    if (p.holstered) { p.holstered = false; p.drawT = 0.3; } if (p.drawT > 0) return;
+    const w = p.gear[slot], e = threat(p, Math.min(9 * TS, w.range || 9 * TS), 40), a = e ? U.ang(p.x, p.y, e.x, e.y) : p.inCar.angle; if (e || !(p.sadT > G.t) || p.sadM) show(p, a, 0.5); p.aimingNow = true;
+    if (w.ammoIn <= 0 && p.ammo <= 0) { if (!p.noAmmoT || G.t > p.noAmmoT) { p.noAmmoT = G.t + 2; E.reload(p); } } else if (w.auto || !p.firedOnce) { const a0 = p.angle; p.angle = a; if (E.fire(p, a + U.rand(-0.03, 0.03), true)) p.firedOnce = true; p.angle = a0; }
+  };
+
   // falling in a vehicle takes you out of it first
   const pd = G.onPersonDown; G.onPersonDown = function (p, k) { if (p === G.player && p.inCar) G.exitCar(); return pd.apply(this, arguments); };
   // a crash hurts the rider, but never kills by itself
@@ -18403,12 +18422,12 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     if (back) { tyre(16, 11.6); bar(x, [[14.6, 21.5], [15, 17]], '#d5dbe4', 2); poly(x, [[7.6, 8], [14.4, 8], [13.6, 19], [8.4, 19]], M); poly(x, [[8.4, 6], [13.6, 6], [13.8, 14], [8.2, 14]], k === 'cruiser' ? '#2a1f1c' : '#23262f'); poly(x, [[9, 16], [13, 16], [13, 17.8], [9, 17.8]], '#ff4a3a', 1); x.fillStyle = '#eef1f5'; x.fillRect(9.4, 20, 3.2, 2); if (k === 'cruiser') { poly(x, [[4.4, 13], [7.6, 13], [7.6, 19], [5, 19]], '#4a332a'); poly(x, [[14.4, 13], [17.6, 13], [17, 19], [14.4, 19]], '#4a332a'); } bar(x, [[3.6, 4.6], [8.6, 3.4], [13.4, 3.4], [18.4, 4.6]], '#2a2d36', 1.3); }
     else { tyre(17, 11.4); bar(x, [[7.4, 24], [7.8, 10]], '#c9d0da', 1.3); bar(x, [[14.6, 24], [14.2, 10]], '#c9d0da', 1.3); poly(x, [[8, 15.4], [14, 15.4], [14.2, 19], [7.8, 19]], M); if (k === 'sport') { poly(x, [[5.4, 9], [11, 6.4], [16.6, 9], [15.4, 17], [11, 19.4], [6.6, 17]], M); poly(x, [[7.8, 8.6], [11, 5], [14.2, 8.6], [13.4, 10.4], [8.6, 10.4]], '#8fd2f2', 1); x.fillStyle = '#fff4c0'; x.fillRect(7.4, 12, 2.6, 1.6); x.fillRect(12, 12, 2.6, 1.6); poly(x, [[9.6, 15], [12.4, 15], [11, 18]], K.col2, 0); } else if (k === 'dirt') { poly(x, [[7.4, 7.4], [14.6, 7.4], [13.8, 14.4], [8.2, 14.4]], K.col2); disc(x, 11, 11.4, 1.7, O); disc(x, 11, 11.4, 1.2, '#fff4c0'); } else { poly(x, [[7.4, 6], [14.6, 6], [14, 10], [8, 10]], M); disc(x, 11, 11, 3.4, O); disc(x, 11, 11, 2.6, '#d8dde4'); disc(x, 11, 11, 1.9, '#fff4c0'); } bar(x, k === 'cruiser' ? [[2.6, 6.4], [7, 7.4], [15, 7.4], [19.4, 6.4]] : [[3.4, 7.6], [8, 6.8], [14, 6.8], [18.6, 7.6]], '#2a2d36', 1.4); disc(x, 11, 7, 0.1, L); } return c; };
   const get = (k, view, f, dead) => { const n = k + view + f + (dead ? 'd' : ''); if (art[n]) return art[n]; const c = view === 's' ? side(k, f) : ends(k, view === 'u', f); if (dead) { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(24,18,14,.72)'; x.fillRect(0, 0, c.width, c.height); } return (art[n] = c); };
-  const seat = new WeakMap(), rider = (q) => { let r = seat.get(q); if (!r) { r = Object.create(q); r.gear = Object.assign({}, q.gear); seat.set(q, r); } Object.assign(r.gear, q.gear, { weapon: null, melee: null }); r.aimingNow = r.aiming = r.moving = r.crouch = false; r.swingT = 0; r.angle = q._ma || 0; return r; };
+  const seat = new WeakMap(), rider = (q) => { let r = seat.get(q); if (!r) { r = Object.create(q); r.gear = Object.assign({}, q.gear); seat.set(q, r); } const act = q.sadT > G.t || q.swingT > 0; Object.assign(r.gear, q.gear, act ? {} : { weapon: null, melee: null, sidearm: null }); r.moving = r.crouch = false; r.aimingNow = r.aiming = act && !(q.swingT > 0); r.swingT = act ? q.swingT || 0 : 0; r.wslot = act && (q.sadM || q.swingT > 0) ? 'melee' : q.wslot; if (act && r.wslot === 'melee') r.aimingNow = r.aiming = false; r.angle = q._ma || 0; return r; };
   const trousers = (q) => { const a = q.app || {}, p = a.px || {}; for (const v of [p.bottomTint, p.pantsCol, a.pants]) if (/^#[0-9a-f]{6}$/i.test(v)) return v; return '#3a4256'; };
   X.pillion = () => { const p = G.player; return p && X.is(p.inCar) ? G.people.find((q) => q !== p && q.alive && q.follower && U.dist2(q.x, q.y, p.x, p.y) < 400) : null; }; X.hide = (q) => { const p = G.player; return !!(p && q !== p && q.follower && X.is(p.inCar) && U.dist2(q.x, q.y, p.x, p.y) < 400); };
   const blit = (c, im, x, y, w, h, flip) => { const s = c.imageSmoothingEnabled, q = c.imageSmoothingQuality; c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; if (flip) { c.translate(x + w, y); c.scale(-1, 1); c.drawImage(im, 0, 0, w, h); } else c.drawImage(im, x, y, w, h); c.restore(); c.imageSmoothingEnabled = s; c.imageSmoothingQuality = q; };
   // feet: where the feet would be; cut: how much of the legs is hidden
-  const person = (c, q, x, feet, cut, d, t) => { if (!q || !q.app || !(DZ.Pack && DZ.Pack.CH && DZ.Pack.drawChar)) return; q._ma = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][d]; c.save(); c.beginPath(); c.rect(x - 30, feet - 60, 60, 60 - cut); c.clip(); try { DZ.Pack.drawChar(c, rider(q), x, feet, d, false, 0, t, false); } finally { c.restore(); } };
+  const person = (c, q, x, feet, cut, d, t) => { if (!q || !q.app || !(DZ.Pack && DZ.Pack.CH && DZ.Pack.drawChar)) return; if (q.sadT > G.t) { const a = q.sadA, k = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)); d = k ? (Math.cos(a) > 0 ? 2 : 1) : Math.sin(a) > 0 ? 0 : 3; } q._ma = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][d]; c.save(); c.beginPath(); c.rect(x - 30, feet - 60, 60, 60 - cut); c.clip(); try { DZ.Pack.drawChar(c, rider(q), x, feet, d, false, 0, t, false); } finally { c.restore(); } };
   const leg = (c, q, l) => { c.lineCap = c.lineJoin = 'round'; for (const [s, w] of [['#14161d', 4.4], [trousers(q), 3]]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); } const e = l[l.length - 1]; c.fillStyle = '#14161d'; c.fillRect(e[0] - 1.8, e[1] - 0.6, 5, 2.8); };
   X.draw = function (c, v, t) {
     const k = v.mdl.slice(5) in X.KINDS ? v.mdl.slice(5) : 'dirt', X0 = v.x / 2, Y0 = v.y / 2, a = v.angle || 0, cs = Math.cos(a), sn = Math.sin(a), d = Math.abs(cs) > 0.6 ? (cs > 0 ? 2 : 1) : sn > 0 ? 0 : 3; if (v._lx !== undefined) { const m = Math.hypot(v.x - v._lx, v.y - v._ly); if (m < 200) v._od = (v._od || 0) + m; } v._lx = v.x; v._ly = v.y; const f = Math.floor((v._od || 0) / 5) % 4;
