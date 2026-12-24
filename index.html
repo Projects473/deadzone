@@ -13748,7 +13748,7 @@ DZ.DLC.register({
     if ($('#battleBtn')) $('#battleBtn').classList.toggle('off', !(DZ.Battle && DZ.Battle.canStart()));
     // mission tracker
     const m = M.tracked();
-    $('#tracker').innerHTML = g.net && g.net.isGuest && g.net.joined ? DZ.Coop.tracker() : m ? `<div class="mt-title">${esc(m.title)}</div><div class="mt-obj">▸ ${esc(M.objText(m))}</div><div class="mt-step">${DZ.Guide.step()}</div>` : '<div class="mt-obj dim">No active mission — open 📋</div>';
+    $('#tracker').innerHTML = g.net && g.net.isGuest && g.net.joined ? DZ.Coop.tracker() : m ? `<div class="mt-title">${esc(m.title)}</div><div class="mt-obj">▸ ${esc(M.objText(m))}</div>${DZ.Way.cur() ? DZ.Way.tracker() : `<div class="mt-step">${DZ.Guide.step()}</div>`}` : DZ.Way.tracker() || '<div class="mt-obj dim">No active mission — open 📋</div>';
     if (g.net && g.net.connected) $('#coopTag').classList.remove('hidden'); else $('#coopTag').classList.add('hidden');
     miniT -= 0.1; if (miniT <= 0) { miniT = 0.3; UI.drawMini(); }
   };
@@ -14010,7 +14010,7 @@ DZ.DLC.register({
     S.outposts.forEach((bi) => mark(W.buildings[bi].cx, W.buildings[bi].cy, '🏚️', 12));
     if (W.poi.radioTower && S.flags.signal === undefined) mark(W.poi.radioTower.x, W.poi.radioTower.y, '📡', 12);
     g.people.filter((q) => q.alive && q.onMap && q !== g.player).forEach((q) => box(q.x, q.y, '#5cf', 3));
-    const wp = M.waypoint(); if (wp) box(wp.x, wp.y, '#ff9d2e', 6);
+    const wp = M.waypoint(); if (wp) box(wp.x, wp.y, '#ff9d2e', DZ.Way.cur() ? 3 : 6);
     box(g.player.x, g.player.y, '#3af', 6);
     body.querySelectorAll('[data-ft]').forEach((b) => (b.onclick = () => { const d = dests[+b.dataset.ft]; UI.closeMenu(); g.fastTravel(d.x, d.y, d.l); }));
   };
@@ -19210,7 +19210,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const calc = function () { const p = G.player; tgt = null; path = []; if (!p || !S() || G.battle) return; let w = M.waypoint(); if (DZ.Floors.cur() && w) w = DZ.Floors.aim(w); if (!w) return; const k = Math.floor(w.x / TS) + ':' + Math.floor(w.y / TS); if (k !== fk || !fx || G.t > fx.t) { if (!fx || U.dist2(fx.x, fx.y, w.x, w.y) > 40 * 40 || k !== fk) fx = { x: w.x, y: w.y, f: R.field(w.x, w.y) }; fx.t = G.t + 3; fk = k; } let q = p; if (R.steps(fx.f, p.x, p.y) === NONE) { const n = W.nearestWalk(Math.floor(p.x / TS), Math.floor(p.y / TS)); if (n) q = { x: (n.x + 0.5) * TS, y: (n.y + 0.5) * TS }; } dist = R.steps(fx.f, q.x, q.y); tgt = w; if (dist !== NONE && dist > 0) path = R.descend(fx.f, q.x, q.y, 34) || []; };
   X.target = () => tgt; X.dist = () => dist; X.path = () => path;
   const DIR = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
-  const act = () => { if (tgt && tgt.st) return 'Stairs down'; const m = M.tracked(), o = m && M.cur(m); return { search: 'Search here', destroy: 'Shoot the heart', deposit: 'Drop off supplies here', deliver: 'Hand it over here', talk: 'Talk here', talkAny: 'Talk here', tale: 'Talk here', goto: 'Go here', kill: 'Fight here', clear: 'Clear this camp', defend: 'Hold this spot', extract: 'Call the helicopter here', escort: 'Bring them here', outpost: 'Search it all, then claim it' }[o && o.t] || 'Here'; };
+  const act = () => { if (tgt && tgt.st) return 'Stairs down'; if (DZ.Way.cur()) return DZ.Way.cur().name; const m = M.tracked(), o = m && M.cur(m); return { search: 'Search here', destroy: 'Shoot the heart', deposit: 'Drop off supplies here', deliver: 'Hand it over here', talk: 'Talk here', talkAny: 'Talk here', tale: 'Talk here', goto: 'Go here', kill: 'Fight here', clear: 'Clear this camp', defend: 'Hold this spot', extract: 'Call the helicopter here', escort: 'Bring them here', outpost: 'Search it all, then claim it' }[o && o.t] || 'Here'; };
   X.step = function () { const p = G.player; if (!tgt || guest()) return ''; const tb = W.buildingAt(tgt.x, tgt.y), pb = W.buildingAt(p.x, p.y); if (tgt.st) return '⬇ Take the stairs down'; if (dist === NONE) return 'No way there on foot'; if (dist < 3) return act(); const q = path[Math.min(path.length - 1, 5)], a = q ? U.ang(p.x, p.y, q.x, q.y) : 0, d = DIR[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; if (tb && tb !== pb && tb.w && dist < 16) return `${d} Go in through the door`; if (pb && tb !== pb) return `${d} Go back outside · ${dist} m`; return `${d} ${dist} m`; };
   // chevrons on the ground that run towards the target
   X.world = function (add, c, t, ox, oy) { if (!X.on() || !tgt || !G.player || G.player.inCar && !path.length) return; const pts = path, z = oy - 5000;
@@ -19744,6 +19744,42 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const U = DZ.U, G = DZ.G; const X = (DZ.Face = {});
   X.fix = function (q, dt) { const x = q._fx, y = q._fy; q._fx = q.x; q._fy = q.y; if (x === undefined || q.inCar || q.ride || !dt) return; const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy); if (d > 30 || d / dt < 34) { q._bk = 0; return; } const a = Math.atan2(dy, dx); q._ma2 = q._ma2 === undefined ? a : q._ma2 + U.angDiff(q._ma2, a) * Math.min(1, dt * 14); if (Math.abs(U.angDiff(q.angle || 0, a)) < 1.2) { q._bk = 0; return; } q._bk = (q._bk || 0) + dt; if (q._bk > 0.04) q.angle = q._ma2; };
   const up = G.update; G.update = function (dt) { up(dt); if (G.battle || !G.people) return; for (const q of G.people) if (q !== G.player && q.alive && q.onMap) X.fix(q, dt); for (const q of G.humans) if (q.hp > 0) X.fix(q, dt); for (const q of DZ.Folk.live) X.fix(q, dt); };
+})();
+</script>
+  <script>
+// Dead Zone: Haven — your own waypoint: tap anywhere on the map, or pick a place by name, and the trail leads there
+(function () {
+  const U = DZ.U, G = DZ.G, W = DZ.World, UI = DZ.UI, M = DZ.Missions, R = DZ.Region, TS = U.TILE, esc = U.esc; const X = (DZ.Way = {}); const S = () => G.state, guest = () => !!(G.net && G.net.isGuest); let gw = null;
+  X.cur = () => (S() ? (guest() ? gw : S().wayp) || null : null); const put = (w) => { if (guest()) gw = w; else S().wayp = w; };
+  // the closest spot you can stand on
+  const snap = (x, y, r) => { const cx = Math.floor(x / TS), cy = Math.floor(y / TS); let b = null, bd = 1e9; for (let q = 0; q <= (r || 16); q++) { for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== q) continue; const tx = cx + i, ty = cy + j, px = (tx + 0.5) * TS, py = (ty + 0.5) * TS; if (tx < 2 || ty < 2 || tx >= W.w - 2 || ty >= W.h - 2 || !W.walkT(tx, ty) || !R.reach(px, py)) continue; const d = i * i + j * j; if (d < bd) { bd = d; b = { x: px, y: py }; } } if (b) return b; } return null; };
+  const closest = (l) => { const p = G.player, f = R.field(p.x, p.y); let b = null, bd = 1e9; for (const q of l) { const s = snap(q.x, q.y, 6); if (!s) continue; const n = R.steps(f, s.x, s.y), d = n === 65535 ? 6e4 + U.dist(p.x, p.y, s.x, s.y) / TS : n; if (d < bd) { bd = d; b = s; } } return b; };
+  const pass = () => !!(S().city && S().city.pass);
+  // everything on the map you can name. at() gives the spot to walk to
+  X.places = function () {
+    const l = [], C = W.city, c2 = (r) => [(r[0] + r[2] + 1) / 2 * TS, (r[1] + r[3] + 1) / 2 * TS]; if (C) l.push({ id: 'city', n: '🏙️ Meridian City', top: 1, x: C.cx, y: C.cy, hw: C.w / 2, hh: C.h / 2, at: () => closest([{ x: (C.gates[0].x + 1) * TS, y: (C.gates[0].y - 3.5) * TS }, { x: (C.gates[1].x + 1) * TS, y: (C.gates[1].y + 4.5) * TS }]) });
+    for (const o of DZ.Own.dest()) l.push({ id: 'own', n: o.l, top: 1, x: o.x, y: o.y, at: () => snap(o.x, o.y) });
+    for (const a of W.areas || []) { if (a.kind !== 'place' || !a.r) continue; const [x, y] = c2(a.r), hv = a.id === 'haven', dz = (W.dzs || []).find((d) => d.id === a.id), known = hv || dz || a.id === 'enclave' || R.art.seen(a); l.push({ id: a.id, n: known ? `${a.icon} ${a.name}` : '❔ Undiscovered place', top: known ? 1 : 0, x, y, r: dz ? null : a.r, hw: (a.r[2] - a.r[0]) / 2, hh: (a.r[3] - a.r[1]) / 2, at: () => (hv ? snap(W.base.spawn.x, W.base.spawn.y) : dz ? closest(dz.gates) : snap(x, y)) }); }
+    for (const h of W.hearts) if (h.alive) l.push({ id: 'h' + h.id, n: '🫀 Plague Heart', x: h.x, y: h.y, sm: 1, at: () => snap(h.x, h.y, 4) }); for (const c of W.camps) l.push({ id: 'c' + c.name, n: (c.liberated ? '🏳️ ' : '☠️ ') + c.name, x: c.x, y: c.y, sm: 1, at: () => snap(c.x, c.y) }); for (const i of S().outposts) { const b = W.buildings[i]; if (b) l.push({ id: 'o' + i, n: '🏚️ Your outpost', x: b.cx, y: b.cy, sm: 1, at: () => DZ.Guide.spot(b) || snap(b.cx, b.cy) }); } return l;
+  };
+  X.set = function (q) { const t = q.at ? q.at() : snap(q.x, q.y); if (!t) return UI.toast('You can\'t get to that spot. Try somewhere close to it', 'warn'); put({ x: t.x, y: t.y, name: q.n || '📍 Your marker', id: q.id || '', r: q.r || null }); UI.toast(`📍 Waypoint set: ${esc(q.n || 'your marker')}`, 'blue'); return true; };
+  X.clear = () => put(null);
+  const DIR = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']; X.info = function (w) { const p = G.player, d = R.steps(R.field(w.x, w.y), p.x, p.y), a = Math.round(U.ang(p.x, p.y, w.x, w.y) / (Math.PI / 4)); return `${d === 65535 ? Math.round(U.dist(p.x, p.y, w.x, w.y) / TS) : d} m · ${DIR[(a + 8) % 8]}`; };
+  // it leads the way in place of the quest until you arrive or remove it
+  const wp = M.waypoint; M.waypoint = function (m) { const w = !m && X.cur(); return w ? { x: w.x, y: w.y } : wp.apply(M, arguments); };
+  X.tracker = () => { const w = X.cur(); return w ? `<div class="mt-title" style="margin-top:.25em">${/^📍/.test(w.name) ? '' : '📍 '}${esc(w.name)}</div><div class="mt-step">${DZ.Guide.step()}</div>` : ''; };
+  let wt = 0; const up = G.update; G.update = function (dt) { up(dt); wt -= dt; if (wt > 0) return; wt = 0.3; const w = X.cur(), p = G.player; if (!w || !p) return; const x = p.x / TS, y = p.y / TS; if (U.dist(p.x, p.y, w.x, w.y) < (p.inCar ? 170 : 90) || (w.r && x > w.r[0] + 3 && y > w.r[1] + 3 && x < w.r[2] - 2 && y < w.r[3] - 2 && U.dist(p.x, p.y, w.x, w.y) < 420)) { X.clear(); UI.toast(w.id === 'city' && !pass() ? '📍 You\'ve reached Meridian City. The guards will only let you in with a city pass' : `📍 You've arrived: ${esc(w.name)}`, 'gold'); DZ.Audio.play('pickup'); } };
+
+  // ---------- the map screen
+  const css = document.createElement('style'); css.textContent = '#bigmap{cursor:crosshair;touch-action:pan-y}.wayp{background:rgba(20,28,60,.72);border:2px solid #ffb03a;border-radius:12px;padding:.55em .7em;margin:0 0 .6em}.wayp .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:.45em}.wayp .chips .btn{min-height:36px}'; document.head.appendChild(css);
+  const tm = UI.tabMap; UI.tabMap = function (body) {
+    const r = tm.apply(this, arguments), cv = body.querySelector('#bigmap'); if (!cv || !G.player) return r; const w = X.cur(), pl = X.places(), k = cv.width / (W.w * TS), dpr = cv.width / (parseFloat(cv.style.width) || cv.width), c = cv.getContext('2d');
+    if (w) { const a = w.x * k, b = w.y * k; c.font = `${22 * dpr}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText('📍', a, b + 3 * dpr); }
+    const again = () => { let s = body; while (s && s.scrollHeight <= s.clientHeight + 2) s = s.parentElement; const y = s ? s.scrollTop : 0; UI.renderMenu(); if (s) s.scrollTop = y; };
+    const box = document.createElement('div'); box.className = 'wayp'; const tops = pl.filter((q) => q.top); box.innerHTML = `<b>📍 Waypoint</b>${w ? `<div class="row between" style="margin-top:.3em"><span><b class="gold">${esc(w.name)}</b><br><small class="dim">${X.info(w)}${w.id === 'city' && !pass() ? ' · you need a city pass to go in' : ''}</small></span><button class="btn sm danger" id="wpX">✕ Remove</button></div>` : '<div class="small dim">Tap anywhere on the map, or pick a place:</div>'}<div class="chips">${tops.map((q, i) => `<button class="btn sm ${w && w.id === q.id ? 'primary' : ''}" data-wp="${i}">${esc(q.n)}</button>`).join('')}</div>`;
+    const col = body.querySelectorAll('.col')[1] || body; col.insertBefore(box, col.firstChild); if (w) box.querySelector('#wpX').onclick = () => { X.clear(); again(); }; box.querySelectorAll('[data-wp]').forEach((b) => (b.onclick = () => { if (X.set(tops[+b.dataset.wp])) again(); }));
+    cv.onclick = (e) => { const q = cv.getBoundingClientRect(), s = W.w * TS / q.width, x = (e.clientX - q.left) * s, y = (e.clientY - q.top) * s; let hit = null, bd = 1e9; for (const p of pl) { const lim = 13 * s, d = Math.hypot(p.x - x, p.y - y); if (p.sm ? d < lim : d < lim * 1.6) { const v = d * (p.sm ? 1 : 1.2); if (v < bd) { bd = v; hit = p; } } } if (!hit) hit = pl.find((p) => p.id === 'city' && Math.abs(x - p.x) < p.hw * TS && Math.abs(y - p.y) < p.hh * TS) || pl.find((p) => (W.dzs || []).some((d) => d.id === p.id) && Math.abs(x - p.x) < p.hw * TS && Math.abs(y - p.y) < p.hh * TS); if (X.set(hit || { x, y })) again(); }; return r;
+  };
 })();
 </script>
   <script>
