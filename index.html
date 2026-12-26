@@ -21664,6 +21664,20 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
 })();
 </script>
   <script>
+// Dead Zone: Haven — in full screen the phone stays awake for 5 minutes after the last touch, then it may lock as usual
+(function () {
+  const G = DZ.G, X = (DZ.Awake = { mins: 5 }); let lock = null, busy = false, last = Date.now();
+  const top = () => { try { return window.top.DZ_SHELL ? window.top : null; } catch (e) { return null; } };
+  X.full = () => { if (top()) return true; if (document.fullscreenElement || document.webkitFullscreenElement) return true; if (window.navigator.standalone === true) return true; try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { return false; } };
+  X.want = () => G.settings.awake !== false && !document.hidden && X.full() && Date.now() - last < X.mins * 60000; X.held = () => !!lock;
+  const off = () => { const l = lock; lock = null; if (l) try { l.release(); } catch (e) {} };
+  const get = async () => { if (busy || lock) return; busy = true; for (const w of [window, top()]) { if (!w || lock) continue; try { if (!w.navigator.wakeLock) continue; const l = await w.navigator.wakeLock.request('screen'); if (!X.want()) { l.release(); break; } lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch (e) { X.err = String((e && e.name) || e); } } busy = false; };
+  X.check = () => { X.want() ? get() : off(); }; const touch = () => { last = Date.now(); if (!lock) X.check(); };
+  for (const k of ['pointerdown', 'touchstart', 'touchend', 'keydown']) document.addEventListener(k, touch, { capture: true, passive: true }); for (const k of ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange']) document.addEventListener(k, () => { if (!document.hidden && k !== 'visibilitychange') last = Date.now(); X.check(); }); setInterval(() => { if (document.querySelector('.stick.on, .stick.active') || (DZ.Input && DZ.Input.sticks && (DZ.Input.sticks.L || DZ.Input.sticks.R))) last = Date.now(); X.check(); }, 5000);
+  DZ.Guide.sw.push(['awake', 'Full screen: keep the phone awake for 5 minutes after the last touch', X.check]);
+})();
+</script>
+  <script>
 // Dead Zone: Haven — easy on the phone: draws only as often as it needs to, at a sensible sharpness, and keeps memory small
 (function () {
   const G = DZ.G, W = DZ.World, U = DZ.U, UI = DZ.UI; const X = DZ.Eco; const touch = X.touch;
