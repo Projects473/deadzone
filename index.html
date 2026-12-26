@@ -600,6 +600,7 @@ window.DZ = window.DZ || {};
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
   };
   DZ.U = U;
+  { const X = (DZ.Eco = {}); try { X.touch = matchMedia('(pointer: coarse)').matches; } catch (e) { X.touch = false; } X.mode = () => (DZ.G && DZ.G.settings && DZ.G.settings.eco) || (X.touch ? 'balanced' : 'smooth'); X.px = X.touch ? 6e6 : 15e6; X.maps = X.touch ? 5 : 10; X.dolls = X.touch ? 90 : 160; let g = null, N = 0; const st = []; const kind = (x, y) => { const n = U.noise(x * 0.07, y * 0.07, 77) - 0.5; return Math.abs(n) < 0.06 ? 1 : n > 0 ? 2 + Math.round(Math.min(0.09, (n - 0.06) * 0.3) * 200) : 40 + Math.round(Math.min(0.14, (-n - 0.06) * 0.45) * 200); }; for (let i = 2; i < 24; i++) st[i] = `rgba(255,246,190,${(i - 2) / 200})`; for (let i = 40; i < 72; i++) st[i] = `rgba(8,26,18,${(i - 40) / 200})`; X.patch = (x, y) => { const w = DZ.World.w * 2; if (N !== w) { N = w; g = new Uint8Array(w * w); } if (x < 0 || y < 0 || x >= w || y >= w) return st[kind(x, y)]; const k = y * w + x; return st[g[k] || (g[k] = kind(x, y))]; }; }
 
   // Tiny event bus
   const handlers = {};
@@ -4632,7 +4633,7 @@ DZ.DLC.register({
     RP.resize(); window.addEventListener('resize', RP.resize); RP.ok = true; return true;
   };
   RP.resize = function () {
-    if (!cv) return; dpr = Math.min(DZ.G.lowFx ? 2 : 3, window.devicePixelRatio || 1);
+    if (!cv) return; dpr = Math.min(DZ.G.lowFx || DZ.Eco.mode() !== 'smooth' ? 2 : 3, window.devicePixelRatio || 1);
     const w = window.innerWidth, h = DZ_VH(), up = h > w, ref = Math.min(w, h) * dpr; document.documentElement.style.setProperty('--full', h + 'px');
     cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
     // view distance (tiles tall): Close = the old handheld size; whole-number scales keep pixels sharp
@@ -4642,7 +4643,7 @@ DZ.DLC.register({
     iw = Math.ceil(cv.width / S); ih = Math.ceil(cv.height / S); bw = Math.ceil(iw / FTOP) + 4;
     Q = DZ.HD.on() ? (S % 2 ? S : 2) : 1; { const own = CanvasRenderingContext2D.prototype.setTransform; delete ctx.setTransform; if (Q === S && Q > 1) { bx = ctx; ctx.setTransform = function (a, b, c2, d, e, f) { if (ctx._dev) own.call(ctx, a, b, c2, d, e, f); else own.call(ctx, a * Q, b * Q, c2 * Q, d * Q, Math.round((e - 2) * Q), Math.round(f * Q)); }; } else bx = bufx; } buf.width = bx === ctx ? 2 : bw * Q; buf.height = bx === ctx ? 2 : ih * Q; lightC.width = bw; lightC.height = ih; bx.imageSmoothingEnabled = false;
     // soft vignette: draws the eye to the middle of the screen
-    vig = P.cv(cv.width, cv.height); { const v = vig.getContext('2d'), R = Math.hypot(cv.width, cv.height) / 2, g = v.createRadialGradient(cv.width / 2, cv.height / 2, R * 0.45, cv.width / 2, cv.height / 2, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(6,10,14,0.38)'); v.fillStyle = g; v.fillRect(0, 0, cv.width, cv.height); }
+    vig = P.cv(Math.ceil(cv.width / 4), Math.ceil(cv.height / 4)); { const v = vig.getContext('2d'); v.scale(0.25, 0.25); const R = Math.hypot(cv.width, cv.height) / 2, g = v.createRadialGradient(cv.width / 2, cv.height / 2, R * 0.45, cv.width / 2, cv.height / 2, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(6,10,14,0.38)'); v.fillStyle = g; v.fillRect(0, 0, cv.width, cv.height); }
   };
   let bmap = null, bmapSeed = null;
   function bIndex() { if (bmap && bmapSeed === W.seed && bmap.length === W.w * W.h) return bmap; bmap = new Int32Array(W.w * W.h).fill(-1); bmapSeed = W.seed; for (const b of W.buildings) for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) if (i >= 0 && j >= 0 && i < W.w && j < W.h) bmap[j * W.w + i] = b.i; return bmap; }
@@ -4749,7 +4750,7 @@ DZ.DLC.register({
       if (tt === T.DOOR) { c.fillStyle = '#9a6a42'; c.fillRect(X + 2, Y + 3, 12, 10); c.fillStyle = '#b8845a'; c.fillRect(X + 3, Y + 4, 10, 2); }
     }
     // broad soft patches of sun and shade so open ground doesn't look flat
-    if (!inside) for (let y = t0y * 2; y <= t1y * 2 + 1; y++) for (let x = t0x * 2; x <= t1x * 2 + 1; x++) { const n = U.noise(x * 0.07, y * 0.07, 77) - 0.5; if (Math.abs(n) < 0.06) continue; c.fillStyle = n > 0 ? `rgba(255,246,190,${Math.min(0.09, (n - 0.06) * 0.3)})` : `rgba(8,26,18,${Math.min(0.14, (-n - 0.06) * 0.45)})`; c.fillRect(x * 8, y * 8, 8, 8); }
+    if (!inside) for (let y = t0y * 2; y <= t1y * 2 + 1; y++) for (let x = t0x * 2; x <= t1x * 2 + 1; x++) { const sty = DZ.Eco.patch(x, y); if (!sty) continue; c.fillStyle = sty; c.fillRect(x * 8, y * 8, 8, 8); }
     // soft grass fringe where grass meets paths, paving and roads (no hard tile edges)
     const soft = (tt) => tt === T.DIRT || tt === T.SAND || tt === T.ROAD || tt === T.CAR || ((tt === T.FLOOR || tt === T.DOOR) && false);
     const isG = (x, y) => { const tt = W.tile(x, y); return tt === T.GRASS || tt === T.TREE || tt === T.FENCE; };
@@ -4880,7 +4881,7 @@ DZ.DLC.register({
     // ---------- upscale with the perspective tilt
     const out = ctx; out.imageSmoothingEnabled = false; ctx._dev = 1; out.setTransform(1, 0, 0, 1, 0, 0);
     if (bx !== ctx) out.drawImage(buf, 2 * Q, 0, iw * Q, ih * Q, 0, 0, iw * S, ih * S);
-    if (vig) { if (rich) out.globalAlpha = 0.45; out.drawImage(vig, 0, 0); out.globalAlpha = 1; }
+    if (vig) { if (rich) out.globalAlpha = 0.45; out.imageSmoothingEnabled = true; out.drawImage(vig, 0, 0, cv.width, cv.height); out.imageSmoothingEnabled = false; out.globalAlpha = 1; }
     overlay(G, out, ox, oy, inside);
   };
   const near = (e, ox, oy) => { const X = e.x / 2, Y = e.y / 2; return X > ox - 30 && X < ox + bw + 30 && Y > oy - 40 && Y < oy + ih + 40; };
@@ -5574,7 +5575,7 @@ DZ.DLC.register({
   // build (or reuse) a painted copy of a body character ('body' or 'bodyx') and register it with the pack
   Doll.sheet = function (look, gear, base, only) {
     const K = DZ.Pack; base = base || 'body'; if (!K || !K.CH || !K.CH[base]) return null;
-    const key = base + ':' + (only || '') + ':' + Doll.key(look, gear); if (cache.has(key)) return cache.get(key);
+    const key = base + ':' + (only || '') + ':' + Doll.key(look, gear); if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
     const B = K.CH[base], W = B.w + PAD * 2, H = B.h + PAD * 2; const rows = []; for (const an in B.rows) if (!only || an === only) rows.push(an);
     const nmax = Math.max(...rows.map((a) => B.rows[a].n)); const c = document.createElement('canvas'); c.width = W * nmax; c.height = H * rows.length * 4; const x = c.getContext('2d');
     const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const tx = tmp.getContext('2d', { willReadFrequently: true });
@@ -5592,7 +5593,7 @@ DZ.DLC.register({
     }
     if (gear.hold) DZ.Hold.arm(c, x, meta, B, PAD);
     const id = 'doll' + (++Doll.n); K.CH[id] = meta; cache.set(key, id);
-    if (cache.size > 160) { const first = cache.keys().next().value; delete K.CH[cache.get(first)]; cache.delete(first); }
+    if (cache.size > DZ.Eco.dolls) { const first = cache.keys().next().value; delete K.CH[cache.get(first)]; cache.delete(first); }
     return id;
   };
   // the look + gear for any person/human entity
@@ -14304,13 +14305,13 @@ DZ.DLC.register({
     if (!G.loopStarted) { G.loopStarted = true; G.last = performance.now(); requestAnimationFrame(G.loop); }
   };
   G.loop = function (now) {
-    requestAnimationFrame(G.loop);
+    requestAnimationFrame(G.loop); if (DZ.Eco.skip && DZ.Eco.skip(now)) return; const w0 = performance.now();
     let dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
     if (!G.running || !G.state) return;
     const coopLive = G.net && G.net.live();
     if (!G.paused || coopLive) { try { G.update(dt); } catch (e) { console.error(e); } }
     try { DZ.Render.draw(G); DZ.Weather.layer(G.paused ? 0 : dt); DZ.UI.hud(dt); } catch (e) { console.error(e); }
-    I.clear();
+    I.clear(); if (DZ.Eco.took) DZ.Eco.took(performance.now() - w0);
   };
 
   // ---------- update ----------
@@ -16242,7 +16243,7 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
   const store = new Map(); let total = 0; const ids = new WeakMap(); let idn = 0; const idOf = (i) => { let v = ids.get(i); if (!v) ids.set(i, (v = ++idn)); return v; };
   function get(img, fx, fy, w, h, K, eyes, white, must) {
     const vr = flat || white ? '' : X.variant || ''; const k = idOf(img) + ':' + fx + ':' + fy + ':' + K + (eyes ? 'e' : '') + (white ? 'w' : '') + (flat ? 'f' : '') + vr; let v = store.get(k); if (v !== undefined) { store.delete(k); store.set(k, v); return v; } if (!must && budget <= 0) return undefined;
-    const t0 = performance.now(); v = build(img, fx, fy, w, h, K, eyes, white, vr, X._hi); budget -= performance.now() - t0; store.set(k, v); total += v ? v.px : 0; if (total > 15e6) for (const [q, o] of store) { if (total < 12e6 || q === k) break; store.delete(q); total -= o ? o.px : 0; } return v;
+    const t0 = performance.now(); v = build(img, fx, fy, w, h, K, eyes, white, vr, X._hi); budget -= performance.now() - t0; store.set(k, v); total += v ? v.px : 0; if (total > DZ.Eco.px) for (const [q, o] of store) { if (total < DZ.Eco.px * 0.8 || q === k) break; store.delete(q); total -= o ? o.px : 0; } return v;
   }
   X.stats = () => [store.size, total]; X.reset = () => { store.clear(); total = 0; }; X.get = get;
   // draws a still picture (or part of one) smoothly when there is time to prepare it, and as it was until then
@@ -16827,7 +16828,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   // ---------- walking distance, not straight lines. A field holds the steps from one tile to everywhere within reach
   const cache = new Map(); X.field = function (px, py, max) {
     const N = W.w; let x = Math.floor(px / TS), y = Math.floor(py / TS); if (!W.walkT(x, y)) { const n = W.nearestWalk(x, y); if (!n) return null; x = n.x; y = n.y; } const k0 = y * N + x, id = k0 + ':' + (max || 0); let f = cache.get(id); if (f) { cache.delete(id); cache.set(id, f); return f; }
-    const d = new Uint16Array(N * N).fill(65535), q = new Int32Array(N * N); let n = 1; q[0] = k0; d[k0] = 0; for (let i = 0; i < n; i++) { const k = q[i], v = d[k] + 1; if (max && v > max) break; for (const o of [1, -1, N, -N]) { const u = k + o; if (u < 0 || u >= d.length || d[u] <= v || !W.isWalkTile(W.tiles[u])) continue; d[u] = v; q[n++] = u; } } f = { d, q, n, k0 }; cache.set(id, f); while (cache.size > 10) cache.delete(cache.keys().next().value); return f;
+    const d = new Uint16Array(N * N).fill(65535), q = new Int32Array(N * N); let n = 1; q[0] = k0; d[k0] = 0; for (let i = 0; i < n; i++) { const k = q[i], v = d[k] + 1; if (max && v > max) break; for (const o of [1, -1, N, -N]) { const u = k + o; if (u < 0 || u >= d.length || d[u] <= v || !W.isWalkTile(W.tiles[u])) continue; d[u] = v; q[n++] = u; } } f = { d, q, n, k0 }; cache.set(id, f); while (cache.size > DZ.Eco.maps) cache.delete(cache.keys().next().value); return f;
   };
   X.clearFields = () => cache.clear();
   X.steps = (f, px, py) => { if (!f) return 65535; return f.d[Math.floor(py / TS) * W.w + Math.floor(px / TS)]; };
@@ -20946,6 +20947,33 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     m.querySelector('#cX').onclick = () => UI.closeModal(); m.querySelectorAll('[data-c]').forEach((b) => (b.onchange = () => { if (b.checked) delete c.off[b.dataset.c]; else c.off[b.dataset.c] = 1; })); m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { c.keep = +b.dataset.k; X.open(); }));
   };
   const tb = UI.tabBase; UI.tabBase = function (body) { const r = tb.apply(UI, arguments); const b = body.querySelector('#bStock'); if (b && !guest()) { const d = document.createElement('div'); d.className = 'panel row between'; d.innerHTML = `<div><b>🧺 Chores</b><br><small class="dim">Your people farm, look after the animals and trade on their own</small></div><button class="btn sm primary" id="bChore">Open</button>`; b.closest('.panel').after(d); d.querySelector('#bChore').onclick = () => X.open(); } return r; };
+})();
+</script>
+  <script>
+// Dead Zone: Haven — easy on the phone: draws only as often as it needs to, at a sensible sharpness, and keeps memory small
+(function () {
+  const G = DZ.G, W = DZ.World, U = DZ.U, UI = DZ.UI; const X = DZ.Eco; const touch = X.touch;
+  X.MODES = [['balanced', 'Balanced (recommended on phones)'], ['saver', 'Saver: longest battery, lighter effects'], ['smooth', 'Smooth: best motion, uses more battery']];
+  let lastIn = performance.now(); for (const e of ['touchstart', 'touchmove', 'pointerdown', 'mousemove', 'keydown']) window.addEventListener(e, () => { lastIn = performance.now(); }, { passive: true, capture: true });
+  const scene = () => { try { return !!(DZ.Mer.scene() || DZ.Love.scene()); } catch (e) { return false; } }, live = () => !!(G.net && G.net.live());
+  let fightAt = -1e9, chk = 0; const fight = (now) => { if (now > chk) { chk = now + 250; const p = G.player; if (p && (p.inCar || p.combatT > 0 || (DZ.Radio && DZ.Radio.hot()) || G.zombies.some((z) => z.hp > 0 && z.state === 'chase' && Math.abs(z.x - p.x) < 420 && Math.abs(z.y - p.y) < 300))) fightAt = now; } return now - fightAt < 1500; };
+  // how many pictures a second are worth drawing right now
+  X.fps = function (now) {
+    const m = X.mode(), sc = scene(); if (G.paused && !live() && !sc && !G.battle) return 8; if (live() || sc || G.battle) return m === 'smooth' ? 60 : 30; const moving = G.player && (G.player.moving || G.player.step || DZ.Life.me);
+    if (now - lastIn > 20000 && !moving && !(DZ.Pilot && DZ.Pilot.on) && !fight(now)) return 20; if (m === 'smooth') return 0; if (m === 'saver') return 30; return fight(now) ? 60 : 30; };
+  let prev = 0; X.skip = function (now) { if (!G.running || !G.state) return false; const f = X.fps(now); if (f && now - prev < 1000 / f - 4) return true; prev = now; return false; };
+  // a phone that struggles gets the lighter effects by itself
+  let cost = 0, bad = 0; X.took = function (ms) { cost += (ms - cost) * 0.05; if (G.lowFx || G.paused || (G.settings.fx || 'auto') !== 'auto') { bad = 0; return; } bad = cost > 24 ? bad + 1 : Math.max(0, bad - 2); if (bad > 240) { bad = 0; G.lowFx = true; DZ.RenderPX.resize(); UI.toast('✨ Lighter effects are on to keep the game smooth. Change this in System', 'dim'); } }; X.cost = () => cost;
+  const fc = G.fxCheck; G.fxCheck = function () { const r = fc.apply(G, arguments); if (X.mode() === 'saver') G.lowFx = true; return r; };
+  X.set = function (m) { G.settings.eco = m; G.saveSettings(); G.fxCheck(true); if (DZ.RenderPX && DZ.RenderPX.resize) DZ.RenderPX.resize(); };
+  // the same person is drawn many times a second: remember which picture is theirs for a moment
+  const Doll = DZ.Doll, memo = new WeakMap(), CO = Doll.cidOf, AO = Doll.actCidOf; const quick = (e, k, f) => { const now = performance.now(), K = DZ.Pack.CH; let m = memo.get(e); if (!m) memo.set(e, (m = {})); const v = m[k]; if (v && now < v.t && K && K[v.id]) return v.id; const id = f(); m[k] = { id, t: now + 300 + Math.random() * 150 }; return id; };
+  if (CO) Doll.cidOf = function (e) { return e && typeof e === 'object' ? quick(e, 'b', () => CO.call(Doll, e)) : CO.call(Doll, e); }; if (AO) Doll.actCidOf = function (e, a) { return e && typeof e === 'object' ? quick(e, a, () => AO.call(Doll, e, a)) : AO.call(Doll, e, a); };
+  // the oldest walking sheets are only a fallback: make them when somebody really asks
+  const P = DZ.Pixel, ws = P.walkSheet; P.walkSheet = function (app, o) { let s = null; const g = () => s || (s = ws.call(P, app, o)); return { get c() { return g().c; }, get w() { return g().w; } }; };
+  // in the background nothing should make a sound or use the processor
+  document.addEventListener('visibilitychange', () => { const ac = DZ.Audio.ctx && DZ.Audio.ctx(); if (!ac || live()) return; const p = document.hidden ? (ac.state === 'running' ? ac.suspend() : null) : ac.state === 'suspended' ? ac.resume() : null; if (p && p.catch) p.catch(() => {}); lastIn = performance.now(); });
+  const ts = UI.tabSystem; if (ts) UI.tabSystem = function (body) { const r = ts.apply(UI, arguments), f = body.querySelector('#sFx'); if (f) { const l = document.createElement('label'); l.className = 'lbl'; l.innerHTML = `🔋 Battery and phone load <select id="sEco">${X.MODES.map(([k, n]) => `<option value="${k}" ${X.mode() === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`; f.closest('label').before(l); l.querySelector('select').onchange = (e) => X.set(e.target.value); } return r; };
 })();
 </script>
   <script>
