@@ -21678,6 +21678,16 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
 })();
 </script>
   <script>
+// Dead Zone: Haven — on auto, a full bag goes home by itself. What you wear, healing items and bombs stay with you
+(function () {
+  const G = DZ.G, W = DZ.World, E = DZ.E, B = DZ.Base, UI = DZ.UI, R = DZ.Ruck; const S = () => G.state, guest = () => !!(G.net && G.net.isGuest), auto = () => !!((DZ.Walk && DZ.Walk.on) || (DZ.Pilot && DZ.Pilot.on));
+  const gear = (p) => p.pack.filter((i) => i.kind !== 'cons').length; R.full = (p) => E.carryCount(p) >= E.stats(p).cap - 1 || gear(p) >= 15;
+  R.send = function () { const p = G.player; if (!p || !p.alive || guest() || G.battle || W.zoneAt(p.x, p.y) === W.Z.DZ) return false; const l = R.loose(1), c = E.carryCount(p); if (!l.length && !c) return false; const n = l.reduce((a, i) => a + (i.kind === 'cons' ? i.n || 1 : 1), 0); if (c) B.deposit(p); const st = (S().stash = S().stash || []); for (const it of l) R.put(st, it); p.pack = p.pack.filter((i) => !l.includes(i)); UI.toast(`📦 Bag full: sent home${c ? ` ${c} supplies` : ''}${c && n ? ' and' : ''}${n ? ` ${n} item${n > 1 ? 's' : ''}` : ''}. Healing items and bombs stay with you`, 'gold'); DZ.Audio.play('pickup'); DZ.Save.auto(); return true; };
+  let t = 0; const up = G.update; G.update = function (dt) { const r = up.apply(G, arguments); if ((t -= dt) <= 0) { t = 0.3; if (S() && G.player && G.settings.sendBag !== false && auto() && !G.searching && R.full(G.player)) try { R.send(); } catch (e) { console.error(e); } } return r; };
+  DZ.Guide.sw.push(['sendBag', 'On auto: send a full bag home by itself']);
+})();
+</script>
+  <script>
 // Dead Zone: Haven — easy on the phone: draws only as often as it needs to, at a sensible sharpness, and keeps memory small
 (function () {
   const G = DZ.G, W = DZ.World, U = DZ.U, UI = DZ.UI; const X = DZ.Eco; const touch = X.touch;
