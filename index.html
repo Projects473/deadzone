@@ -2077,7 +2077,7 @@ window.DZ = window.DZ || {};
       const t = z.target; z.lastSeen = { x: t.x, y: t.y };
       spd = z.chase * (G.isNight() && z.type === 'runner' ? 1.2 : 1);
       const d = U.dist(z.x, z.y, t.x, t.y);
-      if (G.settings.gfx === 'px' && t === G.player && !(G.net && G.net.live()) && !DZ.Zone.live() && !G.battle && !t.inCar && d < z.r + t.r + 10 && (G.battleCd || 0) < G.t && DZ.Battle) { DZ.Battle.start(); return; } // classic encounter
+      if (G.settings.gfx === 'px' && t === G.player && !(G.net && G.net.live()) && !DZ.Zone.live() && !G.battle && !t.inCar && d < z.r + t.r + 10 && (G.battleCd || 0) < G.t && DZ.Battle && G.settings.encounters !== false) { DZ.Battle.start(); return; } // classic encounter
       if (Z.explode && d < z.r + t.r + 18) { E.kill(z, null); return; }
       if (d < z.r + t.r + 6) {
         z.angle = U.ang(z.x, z.y, t.x, t.y);
@@ -2566,6 +2566,7 @@ window.DZ = window.DZ || {};
     if (!B.canAfford(r.cost)) return DZ.UI.toast('Not enough resources', 'warn');
     B.pay(r.cost); r.give(S, G.player); DZ.UI.toast(`Crafted ${r.name}`, 'gold');
   };
+  B.step = (o, k, lv, rate) => { const e = o[k + 'X'], x = (typeof e === 'number' && Math.round(e) === o[k] ? e : o[k]) * (1 + (lv - 1) * rate) / (1 + (lv - 2) * rate); o[k + 'X'] = x; o[k] = Math.round(x); };
   B.upgradeItem = function (it) {
     const S = DZ.G.state; const lvl = S.facilities.workshop || 0;
     if (lvl < 2) return DZ.UI.toast('Requires Workshop level 2', 'warn');
@@ -2573,7 +2574,7 @@ window.DZ = window.DZ || {};
     const cost = { materials: 2 + Math.ceil(it.level / 2) };
     if (!B.canAfford(cost)) return DZ.UI.toast(`Need ${B.costStr(cost)}`, 'warn');
     B.pay(cost); it.level++;
-    if (it.kind === 'weapon') it.dmg = Math.round(it.dmg * 1.08); else if (it.kind === 'melee') it.dmg = Math.round(it.dmg * 1.08); else { it.armor = Math.round(it.armor * 1.07); }
+    if (it.kind === 'weapon' || it.kind === 'melee') B.step(it, 'dmg', it.level, 0.08); else B.step(it, 'armor', it.level, 0.07);
     DZ.UI.toast(`${it.name} upgraded to level ${it.level}`, 'gold');
   };
 
@@ -3143,6 +3144,7 @@ window.DZ = window.DZ || {};
   };
   Bt.start = function () {
     const g = G(), p = g.player;
+    if (g.settings.encounters === false) return DZ.UI.toast('Battle encounters are off. Turn them on in ☰ → System', 'dim');
     if (!Bt.canStart()) return DZ.UI.toast('No enemies close enough to battle', 'dim');
     const foes = Bt.candidates();
     const allies = [p, ...Bt.squad()];
@@ -13776,7 +13778,7 @@ DZ.DLC.register({
     $('#healBtn').innerHTML = `🩹<em>${heals}</em>`;
     const nades = (p.pack.find((x) => x.kind === 'cons' && x.id === 'grenade') || { n: 0 }).n; $('#nadeBtn').innerHTML = `💣<em>${nades}</em>`;
     $('#crouchBtn').classList.toggle('on', !!p.crouch); $('#holsterBtn') && $('#holsterBtn').classList.toggle('on', !!p.holstered);
-    if ($('#battleBtn')) $('#battleBtn').classList.toggle('off', !(DZ.Battle && DZ.Battle.canStart()));
+    if ($('#battleBtn')) $('#battleBtn').style.visibility = G().settings.encounters === false ? 'hidden' : ''; if ($('#battleBtn')) $('#battleBtn').classList.toggle('off', !(DZ.Battle && DZ.Battle.canStart()));
     // mission tracker
     const m = M.tracked();
     $('#tracker').innerHTML = g.net && g.net.isGuest && g.net.joined ? DZ.Coop.tracker() : m ? `<div class="mt-title">${esc(m.title)}</div><div class="mt-obj">▸ ${esc(M.objText(m))}</div>${DZ.Way.cur() ? DZ.Way.tracker() : `<div class="mt-step">${DZ.Guide.step()}</div>`}` : DZ.Way.tracker() || `<div class="mt-obj dim">${M.active().length ? 'Tracking is off. Tap to pick a mission' : 'No active mission — open 📋'}</div>`;
@@ -14085,6 +14087,7 @@ DZ.DLC.register({
         <label class="lbl row between"><span>Smooth scenery (off = original pixels)</span><label class="toggle"><input type="checkbox" data-set="hdWorld" ${s.hdWorld !== false ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Ruined world look (off = green and tidy)</span><label class="toggle"><input type="checkbox" data-set="ruins" ${s.ruins !== false ? 'checked' : ''}><span></span></label></label>
         <label class="lbl row between"><span>Season colours (off = always green)</span><label class="toggle"><input type="checkbox" data-set="seasonLook" ${s.seasonLook !== false ? 'checked' : ''}><span></span></label></label>
+        <label class="lbl row between"><span>⚔ Battle encounters <small class="dim">(off = always fight in real time)</small></span><label class="toggle"><input type="checkbox" data-set="encounters" ${s.encounters !== false ? 'checked' : ''}><span></span></label></label>
         <label class="lbl">Zombies roaming <select id="sZom">${[['few', 'Few'], ['normal', 'Normal'], ['many', 'Many']].map(([k, n]) => `<option value="${k}" ${(s.zAmt || 'normal') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="lbl">Graphics <select id="sGfx"><option value="px" ${s.gfx === 'px' ? 'selected' : ''}>Pixel (classic handheld)</option><option value="3d" ${s.gfx === '3d' ? 'selected' : ''}>3D</option><option value="2d" ${s.gfx === '2d' ? 'selected' : ''}>2D simple (fastest)</option></select></label>
         <label class="lbl">Visual style <select id="sStyle"><option value="comic" ${(s.style || 'comic') === 'comic' ? 'selected' : ''}>Comic book (ink + halftone)</option><option value="legends" ${s.style === 'legends' ? 'selected' : ''}>Stylized (bright, cel-shaded)</option><option value="realistic" ${s.style === 'realistic' ? 'selected' : ''}>Realistic</option></select></label>
@@ -15660,7 +15663,7 @@ DZ.DLC.register({
   const sum0 = E.itemSummary; E.itemSummary = (it) => (it && it.kind === 'mod' ? D.MODS[it.id].desc : sum0(it));
   const loot0 = E.randomLoot; E.randomLoot = function (lvl, bonus) { return Math.random() < 0.14 ? E.makeMod(U.pick(Object.keys(D.MODS))) : loot0(lvl, bonus); };
   const stats0 = E.stats; E.stats = function (p) { const s = stats0.call(E, p), w = p.gear[p.wslot]; if (w && w.critMod) s.crit += w.critMod; if (p.plague) s.maxStam *= p.plague > 1 ? 0.65 : 0.8; return s; };
-  const up0 = B.upgradeItem; B.upgradeItem = function (it) { if (it.kind === 'mod') return DZ.UI.toast("Add-ons can't be upgraded", 'dim'); const d = it.dmg; up0(it); if (it.b0 && it.dmg !== d) { it.b0.dmg = Math.round(it.b0.dmg * 1.08); E.applyMods(it); } };
+  const up0 = B.upgradeItem; B.upgradeItem = function (it) { if (it.kind === 'mod') return DZ.UI.toast("Add-ons can't be upgraded", 'dim'); const l = it.level; up0(it); if (it.b0 && it.level !== l) { B.step(it.b0, 'dmg', it.level, 0.08); E.applyMods(it); } };
   // police stations and gun stores are the best places to look
   const search0 = G.finishSearch; G.finishSearch = function (c) { search0(c); const b = W.buildings[c.b]; if (b && ['police'].includes(b.type) && Math.random() < 0.2) { const got = []; G.lootItem(G.player, E.makeMod(U.pick(Object.keys(D.MODS))), got); if (got.length) DZ.UI.toast('Found an add-on: ' + got.join(''), 'gold'); } };
   for (const id in D.MODS) B.RECIPES.push({ id: 'mod_' + id, name: `${D.MODS[id].icon} ${D.MODS[id].name}`, desc: D.MODS[id].desc, lvl: D.MODS[id].rarity >= 3 ? 2 : 1, cost: D.MODS[id].cost, give: (s, p) => E.addToPack(p, E.makeMod(id)) });
