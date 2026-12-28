@@ -600,7 +600,7 @@ window.DZ = window.DZ || {};
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
   };
   DZ.U = U;
-  { const X = (DZ.Eco = {}); try { X.touch = matchMedia('(pointer: coarse)').matches; } catch (e) { X.touch = false; } X.mode = () => (DZ.G && DZ.G.settings && DZ.G.settings.eco) || (X.touch ? 'balanced' : 'smooth'); X.px = X.touch ? 6e6 : 15e6; X.maps = X.touch ? 5 : 10; X.dolls = X.touch ? 90 : 160; let g = null, N = 0; const st = []; const kind = (x, y) => { const n = U.noise(x * 0.07, y * 0.07, 77) - 0.5; return Math.abs(n) < 0.06 ? 1 : n > 0 ? 2 + Math.round(Math.min(0.09, (n - 0.06) * 0.3) * 200) : 40 + Math.round(Math.min(0.14, (-n - 0.06) * 0.45) * 200); }; for (let i = 2; i < 24; i++) st[i] = `rgba(255,246,190,${(i - 2) / 200})`; for (let i = 40; i < 72; i++) st[i] = `rgba(8,26,18,${(i - 40) / 200})`; X.patch = (x, y) => { const w = DZ.World.w * 2, h = (DZ.World.h || DZ.World.w) * 2; if (N !== w * h) { N = w * h; g = new Uint8Array(w * h); } if (x < 0 || y < 0 || x >= w || y >= h) return st[kind(x, y)]; const k = y * w + x; return st[g[k] || (g[k] = kind(x, y))]; }; }
+  { const X = (DZ.Eco = {}); try { X.touch = matchMedia('(pointer: coarse)').matches; } catch (e) { X.touch = false; } X.mode = () => (DZ.G && DZ.G.settings && DZ.G.settings.eco) || (X.touch ? 'balanced' : 'smooth'); X.px = X.touch ? 9e6 : 15e6; X.maps = X.touch ? 5 : 10; X.dolls = X.touch ? 90 : 160; let g = null, N = 0; const st = []; const kind = (x, y) => { const n = U.noise(x * 0.07, y * 0.07, 77) - 0.5; return Math.abs(n) < 0.06 ? 1 : n > 0 ? 2 + Math.round(Math.min(0.09, (n - 0.06) * 0.3) * 200) : 40 + Math.round(Math.min(0.14, (-n - 0.06) * 0.45) * 200); }; for (let i = 2; i < 24; i++) st[i] = `rgba(255,246,190,${(i - 2) / 200})`; for (let i = 40; i < 72; i++) st[i] = `rgba(8,26,18,${(i - 40) / 200})`; X.patch = (x, y) => { const w = DZ.World.w * 2, h = (DZ.World.h || DZ.World.w) * 2; if (N !== w * h) { N = w * h; g = new Uint8Array(w * h); } if (x < 0 || y < 0 || x >= w || y >= h) return st[kind(x, y)]; const k = y * w + x; return st[g[k] || (g[k] = kind(x, y))]; }; }
 
   // Tiny event bus
   const handlers = {};
@@ -5232,6 +5232,7 @@ DZ.DLC.register({
   // draw one frame of a pack character with its feet at (X, Y)
   // dark silhouette copies of the character sheets, used for a 1px outline
   const silCache = new WeakMap(); const OUTLINE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  Pack.dirty = (img) => silCache.delete(img);
   function silOf(img) {
     if (!img || !img.width) return null; let s = silCache.get(img); if (s) return s;
     s = document.createElement('canvas'); s.width = img.width; s.height = img.height; const sx = s.getContext('2d');
@@ -5240,7 +5241,7 @@ DZ.DLC.register({
   }
   Pack.drawFrame = function (x, cid, anim, frame, dir, flip, X, Y, opt) {
     const C = Pack.CH[cid]; if (!C) return false; const R = C.rows[anim] || C.rows.idle || C.rows.walk; const f = ((frame % R.n) + R.n) % R.n;
-    const sy = R.y[Math.min(R.y.length - 1, dir)], sc = (opt && opt.scale) || 1;
+    if (C.need) C.need(R, dir); const sy = R.y[Math.min(R.y.length - 1, dir)], sc = (opt && opt.scale) || 1;
     const w = C.w * sc, h = C.h * sc; const a0 = opt && opt.alpha != null ? opt.alpha : 1;
     const put = (img, al, dx, dy) => { dx = dx || 0; dy = dy || 0; x.save(); x.globalAlpha = al; if (flip) { x.translate(Math.round(X) + dx, 0); x.scale(-1, 1); x.drawImage(img, f * C.w, sy, C.w, C.h, Math.round(-C.ax * sc), Math.round(Y - C.ay * sc) + dy, w, h); } else x.drawImage(img, f * C.w, sy, C.w, C.h, Math.round(X - C.ax * sc) + dx, Math.round(Y - C.ay * sc) + dy, w, h); x.restore(); };
     const img0 = C.img || Pack.charImg;
@@ -5418,13 +5419,13 @@ DZ.DLC.register({
   const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const ramp = (h) => { const c = hex(h); const m = (k, t) => c.map((v, i) => Math.round(v + ((t ? t[i] : 0) - v) * k)); return [m(0.32, [255, 248, 235]), c, m(0.3), m(0.52)]; };
   // Body_A palette: skin light/mid/shadow/dark, outline, eyes
-  const SKIN = { '250,200,149': 0, '217,160,102': 1, '162,101,67': 2, '118,61,43': 3 };
+  const SKIN = { '250,200,149': 0, '217,160,102': 1, '162,101,67': 2, '118,61,43': 3 }, skOf = (r, g, b) => (r === 250 ? (g === 200 && b === 149 ? 0 : -1) : r === 217 ? (g === 160 && b === 102 ? 1 : -1) : r === 162 ? (g === 101 && b === 67 ? 2 : -1) : r === 118 && g === 61 && b === 43 ? 3 : -1);
   const PAD = 4; Doll.n = 0;
 
   // paint one cell. d: 0 down, 1 left, 2 right, 3 up
   function paintCell(src, W, H, d, look, gear) {
     const out = new Uint8ClampedArray(src); const idx = (x, y) => (y * W + x) * 4;
-    const sk = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : SKIN[src[idx(x, y)] + ',' + src[idx(x, y) + 1] + ',' + src[idx(x, y) + 2]] ?? -1);
+    const sk = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : skOf(src[(y * W + x) * 4], src[(y * W + x) * 4 + 1], src[(y * W + x) * 4 + 2]));
     let top = H, bot = -1, sx = 0, sn = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sk(x, y) >= 0) { if (y < top) top = y; if (y > bot) bot = y; }
     if (bot < 0) return out;
@@ -5634,21 +5635,16 @@ DZ.DLC.register({
     const K = DZ.Pack; base = base || 'body'; if (!K || !K.CH || !K.CH[base]) return null;
     const key = base + ':' + (only || '') + ':' + Doll.key(look, gear); if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
     const B = K.CH[base], W = B.w + PAD * 2, H = B.h + PAD * 2; const rows = []; for (const an in B.rows) if (!only || an === only) rows.push(an);
-    const nmax = Math.max(...rows.map((a) => B.rows[a].n)); const c = document.createElement('canvas'); c.width = W * nmax; c.height = H * rows.length * 4; const x = c.getContext('2d');
+    const nmax = Math.max(...rows.map((a) => B.rows[a].n)); const c = document.createElement('canvas'); c.width = W * nmax; c.height = H * rows.length * 4; const x = c.getContext('2d', { willReadFrequently: true }); // read back for every enlarged frame, so it stays in ordinary memory
     const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const tx = tmp.getContext('2d', { willReadFrequently: true });
     const meta = { name: 'Survivor', kind: 'doll', dirs: 4, w: W, h: H, ax: B.ax + PAD, ay: B.ay + PAD, rows: {}, img: c, hair: look.hair === 'bald' ? null : { st: look.hair, col: hex(Doll.HAIR_COLS[look.hairCol] || Doll.HAIR_COLS[0]), skin: hex(Doll.SKINS[look.skin] || Doll.SKINS[0]) } }; let ry = 0;
-    for (const an of rows) {
-      meta.rows[an] = { n: B.rows[an].n, y: [] };
-      for (let d = 0; d < 4; d++) {
-        meta.rows[an].y.push(ry);
-        for (let f = 0; f < B.rows[an].n; f++) {
-          tx.clearRect(0, 0, W, H); tx.drawImage(K.charImg, f * B.w, B.rows[an].y[d], B.w, B.h, PAD, PAD, B.w, B.h);
-          const img = tx.getImageData(0, 0, W, H); if (DZ.Arms && (an === 'attack' || an === 'crush' || an === 'pierce')) DZ.Arms.strip(img, W, H); img.data.set(an === 'death' ? img.data : paintCell(img.data, W, H, d, look, gear)); x.putImageData(img, f * W, ry);
-        }
-        ry += H;
-      }
-    }
-    if (gear.hold) DZ.Hold.arm(c, x, meta, B, PAD);
+    for (const an of rows) { const R = (meta.rows[an] = { n: B.rows[an].n, y: [], an }); for (let d = 0; d < 4; d++) { R.y.push(ry); ry += H; } }
+    const have = new Set(), row = (an, d) => { const k = an + d; if (have.has(k)) return; have.add(k); const y = meta.rows[an].y[d]; for (let f = 0; f < B.rows[an].n; f++) {
+      tx.clearRect(0, 0, W, H); tx.drawImage(K.charImg, f * B.w, B.rows[an].y[d], B.w, B.h, PAD, PAD, B.w, B.h);
+      const img = tx.getImageData(0, 0, W, H); if (DZ.Arms && (an === 'attack' || an === 'crush' || an === 'pierce')) DZ.Arms.strip(img, W, H); img.data.set(an === 'death' ? img.data : paintCell(img.data, W, H, d, look, gear)); x.putImageData(img, f * W, y);
+    } meta.white = null; if (K.dirty) K.dirty(c); };
+    meta.need = (R, d) => { if (R.y.length < 4) return; d = Math.min(3, d); if (have.has(R.an + d)) return; if (gear.hold && (R.an === 'idle' || R.an === 'walk')) { row('idle', d); row('walk', d); DZ.Hold.arm(c, x, meta, B, PAD, d); } else row(R.an, d); };
+    if (gear.hold) meta.need(meta.rows.idle, 0);
     const id = 'doll' + (++Doll.n); K.CH[id] = meta; cache.set(key, id);
     if (cache.size > DZ.Eco.dolls) { const first = cache.keys().next().value; delete K.CH[cache.get(first)]; cache.delete(first); }
     return id;
@@ -13347,7 +13343,7 @@ DZ.DLC.register({
 // Transports: 'local' (two tabs on one device) and 'peer' (WebRTC through PeerJS, which is packed inside the game).
 (function () {
   const U = DZ.U, E = DZ.E, W = DZ.World;
-  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = '4396254e';
+  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = '5eddd9ff';
   const N = { connected: false, isHost: false, isGuest: false, joined: false, remotes: {}, npcs: [], transport: null, _status: 'Not connected', code: null, ver: VER, id: myId };
   const now = () => performance.now() / 1000;
   N.status = () => N._status;
@@ -16258,12 +16254,12 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
 // rounded edges, light from the upper left, softer linework, blinking eyes and shadows that follow the sun.
 (function () {
   const G = DZ.G, Pack = DZ.Pack; const X = {}; DZ.HD = X; const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  X.on = () => G.settings.hdChars !== false; X.world = null; X.sun = null; let budget = 0; X.frame = () => { budget = 9; };
+  X.on = () => G.settings.hdChars !== false; X.world = null; X.sun = null; let budget = 0; let seenN = 0; X.crowd = 0; X.frame = () => { budget = DZ.Eco.touch ? 4 : 6; X.crowd = seenN; seenN = 0; }; const lastOf = new Map();
   const src = cv(8, 8), sx = src.getContext('2d', { willReadFrequently: true });
   // one doubling step that rounds stair-steps into curves (EPX rule on packed colours)
   function twice(a, w, h) {
     const W = w * 2, o = new Uint32Array(W * h * 2);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, p = a[q], A = j ? a[q - w] : p, B = i < w - 1 ? a[q + 1] : p, C = i ? a[q - 1] : p, D = j < h - 1 ? a[q + w] : p; const d = (j * 2) * W + i * 2; o[d] = C === A && C !== D && A !== B ? A : p; o[d + 1] = A === B && A !== C && B !== D ? B : p; o[d + W] = D === C && D !== B && C !== A ? C : p; o[d + W + 1] = B === D && B !== A && D !== C ? D : p; }
+    for (let j = 0, q = 0; j < h; j++) { const up = j ? -w : 0, dn = j < h - 1 ? w : 0; for (let i = 0, d = j * 2 * W; i < w; i++, q++, d += 2) { const p = a[q], A = a[q + up], D = a[q + dn], B = i < w - 1 ? a[q + 1] : p, C = i ? a[q - 1] : p; if (A === D || B === C) { o[d] = o[d + 1] = o[d + W] = o[d + W + 1] = p; continue; } o[d] = C === A ? A : p; o[d + 1] = A === B ? B : p; o[d + W] = D === C ? C : p; o[d + W + 1] = B === D ? D : p; } }
     return o;
   }
   const blur = (s, w, h) => { const o = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < w && y < h) v += s[y * w + x] * (a && b ? 1 : a || b ? 2 : 4); } o[j * w + i] = v / 16; } return o; };
@@ -16296,12 +16292,12 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
       const xa = Math.floor(i * st), xb = Math.max(xa + 1, Math.floor((i + 1) * st)); let cr = 0, cg = 0, cb = 0, ca = 0, k = 0; for (let v = ya; v < yb; v++) for (let u = xa; u < xb; u++) { const s = a32[v * W + u]; k++; if (s) { ca++; cr += s & 255; cg += s >>> 8 & 255; cb += s >>> 16 & 255; } } if (!ca) continue; cr /= ca; cg /= ca; cb /= ca;
       const lx = Math.max(0, Math.min(n - 1.001, (i + 0.5) / K - 0.5)), li = Math.floor(lx), fx2 = lx - li, q = lj * n + li;
       // soften the steps between neighbouring shades of one material, keep real edges sharp
-      let sr = 0, sg = 0, sb = 0, sw = 0; for (const [s, wt] of [[q, (1 - fx2) * (1 - fy2)], [q + 1, fx2 * (1 - fy2)], [q + n, (1 - fx2) * fy2], [q + n + 1, fx2 * fy2]]) { if (!al[s] || dk[s]) continue; const e = Math.abs(R[s] - cr) + Math.abs(Gr[s] - cg) + Math.abs(B[s] - cb); if (e > 120) continue; const z = wt * (1 - e / 130); sr += R[s] * z; sg += Gr[s] * z; sb += B[s] * z; sw += z; } if (sw > 0.05) { const z = 0.75 * Math.min(1, sw * 1.4); cr += (sr / sw - cr) * z; cg += (sg / sw - cg) * z; cb += (sb / sw - cb) * z; }
+      let sr = 0, sg = 0, sb = 0, sw = 0; for (let v4 = 0; v4 < 4; v4++) { const s = v4 < 2 ? q + v4 : q + n + v4 - 2; if (!al[s] || dk[s]) continue; const wt = (v4 & 1 ? fx2 : 1 - fx2) * (v4 < 2 ? 1 - fy2 : fy2), e = Math.abs(R[s] - cr) + Math.abs(Gr[s] - cg) + Math.abs(B[s] - cb); if (e > 120) continue; const z = wt * (1 - e / 130); sr += R[s] * z; sg += Gr[s] * z; sb += B[s] * z; sw += z; } if (sw > 0.05) { const z = 0.75 * Math.min(1, sw * 1.4); cr += (sr / sw - cr) * z; cg += (sg / sw - cg) * z; cb += (sb / sw - cb) * z; }
       const lum = cr * 0.3 + cg * 0.59 + cb * 0.11; let l = (L[q] * (1 - fx2) + L[q + 1] * fx2) * (1 - fy2) + (L[q + n] * (1 - fx2) + L[q + n + 1] * fx2) * fy2; l *= Math.min(1, lum / 60); const T = flat ? 0.05 : (j / oh - 0.45) * 0.12;
       cr *= 1.06 - T; cg *= 1.06 - T; cb *= 1.06 - T * 0.6; if (l > 0) { const z = Math.min(0.34, l * 0.52); cr += (Math.min(255, cr * 1.5 + 40) - cr) * z; cg += (Math.min(255, cg * 1.46 + 34) - cg) * z; cb += (Math.min(255, cb * 1.35 + 20) - cb) * z; } else { const z = Math.min(0.4, -l * 0.62); cr *= 1 - z; cg *= 1 - z * 0.92; cb *= 1 - z * 0.7; }
       const t = (j * ow + i) * 4; o[t] = white ? 255 : cr; o[t + 1] = white ? 255 : cg; o[t + 2] = white ? 255 : cb; o[t + 3] = 255 * ca / k; } }
     if (!flat && !white && K > 1) finish(o, ow, oh, K, al, n, m, vr || ''); if (hm) DZ.Hair.paint(o, ow, oh, K, hm, al, dk, n, m, hi);
-    x.putImageData(out, 0, 0); return { c, x: x0 - P, y: y0 - P, w: n, h: m, px: ow * oh };
+    x.putImageData(out, 0, 0); return { c, x: x0 - P, y: y0 - P, w: n, h: m, px: ow * oh, raw: white || flat || !DZ.Glow || !DZ.Glow.on() ? null : out };
   }
   // newest frames are kept, old ones dropped, so memory stays small
   const store = new Map(); let total = 0; const ids = new WeakMap(); let idn = 0; const idOf = (i) => { let v = ids.get(i); if (!v) ids.set(i, (v = ++idn)); return v; };
@@ -16319,9 +16315,9 @@ body.xy #bwBattle { background: linear-gradient(160deg, #26427e, #131f42 70%); }
   Pack.drawFrame = function (x, cid, anim, frame, dir, flip, X0, Y0, opt) {
     opt = opt || {}; const C = Pack.CH[cid]; if (!C || !X.on() || opt.raw) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt);
     const sc = opt.scale || 1, tr = x.getTransform(), eff = Math.hypot(tr.a, tr.b) * sc; if (eff < 1.6) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt);
-    const R = C.rows[anim] || C.rows.idle || C.rows.walk, f = ((frame % R.n) + R.n) % R.n, sy = R.y[Math.min(R.y.length - 1, dir)], img = C.img || Pack.charImg, K = eff <= 2.05 ? 2 : eff <= 3.05 ? 3 : eff <= 4.3 ? 4 : 8;
-    let hs = 0; for (let i = 0; i < cid.length; i++) hs = hs * 31 + cid.charCodeAt(i) & 4095; const eyes = C.kind === 'doll' && dir !== 3 && (anim === 'idle' || anim === 'walk') && (performance.now() + hs * 3) % (3300 + hs % 1700) < 130; const inWorld = x === X.world; X._hi = C.hair ? { st: C.hair.st, d: dir, col: C.hair.col, skin: C.hair.skin } : null; const h = get(img, f * C.w, sy, C.w, C.h, K, eyes, false, !inWorld);
-    if (h === undefined) return old(x, cid, anim, frame, dir, flip, X0, Y0, opt); if (!h) return true;
+    const R = C.rows[anim] || C.rows.idle || C.rows.walk, f = ((frame % R.n) + R.n) % R.n, sy = (C.need && C.need(R, dir), R.y[Math.min(R.y.length - 1, dir)]), img = C.img || Pack.charImg, K = eff <= 2.05 ? 2 : eff <= 3.05 ? 3 : eff <= 4.3 ? 4 : 8;
+    let hs = 0; for (let i = 0; i < cid.length; i++) hs = hs * 31 + cid.charCodeAt(i) & 4095; const eyes = C.kind === 'doll' && dir !== 3 && (anim === 'idle' || anim === 'walk') && (performance.now() + hs * 3) % (3300 + hs % 1700) < 130 && !(x === X.world && X.crowd > 14); const inWorld = x === X.world; if (inWorld) seenN++; X._hi = C.hair ? { st: C.hair.st, d: dir, col: C.hair.col, skin: C.hair.skin } : null; let h = get(img, f * C.w, sy, C.w, C.h, K, eyes, false, !inWorld); if (inWorld) { const lk = cid + (anim === 'death' ? 'x' : ':') + dir + ':' + K; if (h) { if (lastOf.size > 600) lastOf.clear(); lastOf.set(lk, h); } else if (h === undefined) h = lastOf.get(lk); }
+    if (h === undefined) return old(x, cid, anim, frame, dir, flip, X0, Y0, inWorld || C.need ? Object.assign({}, opt, { noOutline: 1 }) : opt); if (!h) return true;
     const a0 = opt.alpha != null ? opt.alpha : 1; x.save(); x.imageSmoothingEnabled = Math.abs(eff - K) > 0.02 || !!tr.b || Math.abs(tr.c) > 0.001; x.translate(X0, Y0); if (flip) x.scale(-1, 1); const ex = (h.x - C.ax) * sc, ey = (h.y - C.ay) * sc, ew = h.w * sc, eh = h.h * sc;
     if (inWorld && !G.lowFx && X.sun && X.sun.a > 0.08 && anim !== 'death') { const H2 = C.ay * sc, sh = shade(h); x.save(); x.globalAlpha = a0 * 0.24 * X.sun.a; x.imageSmoothingEnabled = true; x.transform(1, 0, -(flip ? -1 : 1) * X.sun.dx * 0.8 / H2, -8 / H2, 0, -2); x.drawImage(sh, ex, ey, ew, eh); x.restore(); }
     x.globalAlpha = a0; const im = inWorld && X.relit && DZ.Glow.on() ? X.relit(h, flip, K) : h.c; if (!(inWorld && X.bend && X.bend(x, im, ex, ey, ew, eh, flip))) x.drawImage(im, ex, ey, ew, eh); if (opt.blink) { const w = get(img, f * C.w, sy, C.w, C.h, K, false, true, true); if (w) { x.globalAlpha = a0 * 0.65; x.drawImage(w.c, ex, ey, ew, eh); } } x.restore(); return true;
@@ -18784,6 +18780,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!m[y * w + x]) continue; const i = (y * w + x) * 4; const edge = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1); if (edge) { col(i, 122, 108, 84, 255); continue; }
       const row = Math.floor(y / 6), sx = x + (row % 2) * 5 + Math.floor(U.hash2(row, 1, 3) * 4), cx = Math.floor(sx / 10), u = sx % 10, v = y % 6, s = U.hash2(cx, row, 9); if (u === 0 || v === 0) { col(i, 146, 130, 100, 255); continue; } const k = 178 + s * 26 + (v === 1 ? 14 : v === 5 ? -14 : 0) + (u === 9 ? -8 : 0); if (s < 0.1) col(i, 164, 148, 112, 255); else col(i, k, k * 0.95, k * 0.83, 255); }
     g.putImageData(im, 0, 0); return gc; };
+  for (const n of ['newGame', 'loadSave']) { const f = G[n]; G[n] = function () { const r = f.apply(this, arguments); try { if (DZ.Render.isPx && W.base) ground(); } catch (e) {} return r; }; }
   const C = {}, cv = (k, w, h, f) => { if (C[k]) return C[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return (C[k] = c); };
   const ICON = { beds: (c) => { px(c, '#f4f4f0', [[3, 6, 4, 3]]); px(c, '#5a78c8', [[7, 6, 8, 4]]); px(c, '#7a4a2a', [[2, 4, 1, 8], [15, 6, 1, 6], [2, 10, 14, 1]]); }, kitchen: (c) => { px(c, '#4a4a56', [[4, 6, 10, 6], [2, 7, 14, 1]]); px(c, '#8a8a98', [[5, 6, 8, 1]]); px(c, '#ffffff', [[6, 2, 1, 3], [9, 1, 1, 3], [12, 2, 1, 3]]); }, infirmary: (c) => px(c, '#d83a34', [[7, 2, 4, 10], [4, 5, 10, 4]]), workshop: (c) => { px(c, '#7a4a2a', [[8, 5, 2, 8]]); px(c, '#5a6070', [[4, 2, 10, 4]]); px(c, '#9aa2b4', [[4, 2, 10, 1]]); }, lounge: (c) => { px(c, '#c8607a', [[3, 4, 12, 5], [2, 7, 3, 4], [13, 7, 3, 4]]); px(c, '#e890a4', [[5, 7, 8, 3]]); px(c, '#5a3020', [[4, 11, 1, 2], [13, 11, 1, 2]]); }, radio: (c) => { px(c, '#3a4a6a', [[8, 4, 2, 9], [6, 12, 6, 1]]); px(c, '#3f8ad8', [[5, 3, 1, 4], [3, 2, 1, 6], [12, 3, 1, 4], [14, 2, 1, 6]]); px(c, '#e04a3a', [[8, 3, 2, 2]]); }, locker: (c) => { px(c, '#8a5a2e', [[3, 3, 12, 10]]); px(c, '#c08a4a', [[4, 4, 10, 8]]); px(c, '#8a5a2e', [[4, 7, 10, 1], [8, 4, 2, 8]]); }, vault: (c) => { px(c, '#1a1820', [[7, 6, 4, 3], [8, 2, 2, 3], [4, 9, 3, 3], [11, 9, 3, 3]]); px(c, '#1a1820', [[5, 3, 1, 3], [12, 3, 1, 3], [7, 12, 4, 1]]); } };
   const sign = (k) => cv('s' + k, 20, 19, (c) => { px(c, O, [[0, 2, 20, 17], [4, 0, 1, 3], [15, 0, 1, 3]]); px(c, k === 'vault' ? '#f0c030' : '#e8cf9c', [[1, 3, 18, 15]]); px(c, k === 'vault' ? '#ffe080' : '#fbe8c0', [[1, 3, 18, 1]]); c.translate(1, 4); ICON[k](c); });
@@ -18964,9 +18961,9 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
 (function () {
   const K = DZ.Pack, G = DZ.G, U = DZ.U; const X = (DZ.Hold = {}); const MASKW = 22; // rows from the top of the head to the belt
   // ---------- a copy of the body sheet without its hanging arms, standing the same way in every step
-  X.arm = function (c, x, meta, B, PAD) {
+  X.arm = function (c, x, meta, B, PAD, only) {
     const W = meta.w, H = meta.h, t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d', { willReadFrequently: true }); const raw = (an, d, f) => { tx.clearRect(0, 0, W, H); tx.drawImage(K.charImg, f * B.w, B.rows[an].y[d], B.w, B.h, PAD, PAD, B.w, B.h); const q = tx.getImageData(0, 0, W, H).data; let top = -1, a = W, b = 0; for (let y = 0; y < H && top < 0; y++) for (let i = 0; i < W; i++) if (q[(y * W + i) * 4 + 3] > 40) { top = y; break; } for (let y = top; y < top + 9; y++) for (let i = 0; i < W; i++) if (q[(y * W + i) * 4 + 3] > 40) { a = Math.min(a, i); b = Math.max(b, i); } return { top, cx: (a + b) / 2 }; };
-    for (let d = 0; d < 4; d++) {
+    for (let d = only; d <= only; d++) {
       const r0 = raw('idle', d, 0), up = x.getImageData(0, meta.rows.idle.y[d], W, H), q = up.data, side = d === 1 || d === 2, s = d === 1 ? -1 : 1; const at = (i, y) => (y * W + i) * 4; const clr = (i, y) => { if (i >= 0 && i < W) q[at(i, y) + 3] = 0; }, ink = (i, y) => { const o = at(i, y); q[o] = q[o + 1] = q[o + 2] = 10; q[o + 3] = 255; };
       if (d === 0) { const px = (dx, r) => { const o = at(Math.round(r0.cx + dx), r0.top + r); return [q[o], q[o + 1], q[o + 2], q[o + 3]]; }; const best = (l) => l.filter((v) => v[3] > 200 && v[0] + v[1] + v[2] > 70).sort((m, n) => n[0] + n[1] + n[2] - m[0] - m[1] - m[2])[0]; meta.sleeve = best([px(-5, 17), px(5, 17), px(-6, 18), px(6, 18), px(-5, 18), px(5, 18)]) || [90, 90, 100]; meta.hand = best([px(-5, 21), px(5, 21), px(-6, 20), px(6, 20), px(-5, 20)]) || [220, 170, 130]; }
       for (let r = 15; r <= 24; r++) { const y = r0.top + r; if (y >= H) break; if (!side) { const e = r < 16 ? 6 : 5, l = Math.floor(r0.cx) - e, m = Math.ceil(r0.cx) + e; for (let i = 0; i <= l; i++) if (r > 15) clr(i, y); for (let i = m; i < W; i++) if (r > 15) clr(i, y); if (r > 15 && r <= 22) { ink(l + 1, y); ink(m - 1, y); if (q[at(l + 2, y) + 3] < 40 || q[at(l + 2, y)] + q[at(l + 2, y) + 1] < 30) { const o = at(l + 3, y), p = at(l + 2, y); for (let k = 0; k < 4; k++) q[p + k] = q[o + k]; } if (q[at(m - 2, y) + 3] < 40 || q[at(m - 2, y)] + q[at(m - 2, y) + 1] < 30) { const o = at(m - 3, y), p = at(m - 2, y); for (let k = 0; k < 4; k++) q[p + k] = q[o + k]; } } }
@@ -19751,12 +19748,14 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
 // The sprites themselves are not changed. Each finished frame is measured once, then lit copies are kept and reused.
 (function () {
   const G = DZ.G, HD = DZ.HD, Pack = DZ.Pack, W = DZ.World, Gfx = DZ.Gfx; const X = (DZ.Glow = {}); X.on = () => G.settings.glow !== false && HD.on() && !G.lowFx && Gfx.on();
-  const box = (a, w, h, r) => { const t = new Float32Array(a.length), b = new Float32Array(a.length), d = 2 * r + 1; for (let y = 0; y < h; y++) { const o = y * w; let s = 0; for (let i = -r; i <= r; i++) s += a[o + Math.min(w - 1, Math.max(0, i))]; for (let x = 0; x < w; x++) { t[o + x] = s / d; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } } for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) s += t[Math.min(h - 1, Math.max(0, i)) * w + x]; for (let y = 0; y < h; y++) { b[y * w + x] = s / d; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } } return b; };
+  const pool = [], scr = (i, n) => (pool[i] && pool[i].length >= n ? pool[i] : (pool[i] = new Float32Array(n + 4096))); let col9 = new Float64Array(256);
+  const box = (a, w, h, r, b) => { const d = 2 * r + 1, t = scr(0, w * h); for (let y = 0; y < h; y++) { const o = y * w, z = o + w - 1; let s = a[o] * r; for (let i = 0; i <= r; i++) s += a[Math.min(z, o + i)]; for (let x = 0; x < w; x++) { t[o + x] = s / d; const p = o + x + r + 1, m = o + x - r; s += a[p < z ? p : z] - a[m > o ? m : o]; } }
+    if (col9.length < w) col9 = new Float64Array(w); const c = col9, e = (h - 1) * w; for (let x = 0; x < w; x++) c[x] = t[x] * r; for (let i = 0; i <= r; i++) { const o = Math.min(e, i * w); for (let x = 0; x < w; x++) c[x] += t[o + x]; } for (let y = 0; y < h; y++) { const o = y * w, p = Math.min(e, (y + r + 1) * w), m = Math.max(0, (y - r) * w); for (let x = 0; x < w; x++) { b[o + x] = c[x] / d; c[x] += t[p + x] - t[m + x]; } } return b; };
   // once per frame of animation: soft coloured outlines, cool shadows and warm lights, and which way every spot faces
   function measure(h, K, night) {
-    const w = h.c.width, H = h.c.height, id = h.c.getContext('2d').getImageData(0, 0, w, H), d = id.data, N = w * H, S = Math.max(1, Math.round(K)), A = new Float32Array(N), L = new Float32Array(N), LA = new Float32Array(N), wt = new Float32Array(N), c = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+    const w = h.c.width, H = h.c.height, id = h.raw || h.c.getContext('2d').getImageData(0, 0, w, H), d = id.data, N = w * H, S = Math.max(1, Math.round(K)), A = scr(1, N), L = new Float32Array(N), LA = scr(2, N), wt = scr(3, N), c = [scr(4, N), scr(5, N), scr(6, N)]; h.raw = null;
     for (let i = 0; i < N; i++) { const q = i * 4; A[i] = d[q + 3] / 255; L[i] = d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11; LA[i] = L[i] * A[i]; const k = L[i] > 46 ? A[i] : 0; wt[i] = k; for (let j = 0; j < 3; j++) c[j][i] = d[q + j] * k; }
-    const ht = box(box(A, w, H, S * 2), w, H, S * 2), E = box(A, w, H, S), hl = box(LA, w, H, Math.max(1, S >> 1)), Q = box(wt, w, H, S * 2), C = c.map((q) => box(q, w, H, S * 2)), n = new Int8Array(N * 2), f = new Uint8Array(N);
+    const ht = box(box(A, w, H, S * 2, scr(7, N)), w, H, S * 2, scr(8, N)), E = box(A, w, H, S, scr(9, N)), hl = box(LA, w, H, Math.max(1, S >> 1), scr(10, N)), Q = box(wt, w, H, S * 2, scr(11, N)), C = c.map((q, j) => box(q, w, H, S * 2, scr(12 + j, N))), n = new Int8Array(N * 2), f = new Uint8Array(N);
     for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x, q = i * 4; if (A[i] < 0.06) continue; let r = d[q], g = d[q + 1], b = d[q + 2]; const l = L[i], line = l < 48; if (line && Q[i] > 0.05) { const k = night ? 0.36 : 0.5, m = Math.min(1, (48 - l) / 30) * (E[i] < 0.97 ? 1 : 0.55); r += (C[0][i] / Q[i] * k - r) * m; g += (C[1][i] / Q[i] * k - g) * m; b += (C[2][i] / Q[i] * k * 1.12 - b) * m; }
       if (l < 120) { const k = (1 - l / 120) * 0.32; r -= r * k * 0.55; b += (18 + b * 0.35) * k; } else { const k = (l - 120) / 135 * 0.2; r += r * k * 0.6; g += g * k * 0.25; b -= b * k * 0.5; } d[q] = r > 255 ? 255 : r; d[q + 1] = g > 255 ? 255 : g; d[q + 2] = b > 255 ? 255 : b < 0 ? 0 : b;
@@ -19783,7 +19782,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     if (ms <= 0) return P.last || h.c; const t = performance.now(), ls = [q.in ? { x: 0, y: -0.95, k: 0.3, c: [255, 240, 215] } : { x: ex, y: env.y, k: env.s, c: env.c }]; if (q.lv) ls.push({ x: DIR[sec][0], y: DIR[sec][1], k: LV[q.lv], c: q.fl ? WHITE : WARM }); c = paint(P, ls); if (P.lit.size > 10) { P.lit.delete(P.lit.keys().next().value); total -= P.N; } P.lit.set(k, c); total += P.N; ms -= performance.now() - t; if (total > 9e6) sweep(); return (P.last = c);
   };
   let total = 0; const live = new Set(), drop = (h) => { if (!h.lit) return; total -= h.lit.N * (2 + h.lit.lit.size); h.lit = null; live.delete(h); }, sweep = () => { const l = [...live].sort((a, b) => a.lit.at - b.lit.at); for (const h of l) { if (total < 6e6 || h.lit.at === HD.frame.n) break; drop(h); } }; X.stats = () => [live.size, total];
-  const fr = HD.frame; HD.frame = function () { ms = 5; cur = null; HD.frame.n++; env = null; return fr.apply(this, arguments); }; HD.frame.n = 0;
+  const fr = HD.frame; HD.frame = function () { ms = DZ.Eco.touch ? 2.5 : 4; cur = null; HD.frame.n++; env = null; return fr.apply(this, arguments); }; HD.frame.n = 0;
   const dc = Pack.drawChar; Pack.drawChar = function (x, e) { if (x !== HD.world || !e || !X.on()) return dc.apply(this, arguments); if (!env) look(); const p = cur; cur = X.for(e); try { return dc.apply(this, arguments); } finally { cur = p; } };
   DZ.Guide.sw.push(['glow', 'Light on characters']);
 })();
@@ -24528,17 +24527,17 @@ c: Soup’s at six.
 // Bury Me Later — easy on the phone: draws only as often as it needs to, at a sensible sharpness, and keeps memory small
 (function () {
   const G = DZ.G, W = DZ.World, U = DZ.U, UI = DZ.UI; const X = DZ.Eco; const touch = X.touch;
-  X.MODES = [['balanced', 'Balanced (recommended on phones)'], ['saver', 'Saver: longest battery, lighter effects'], ['smooth', 'Smooth: best motion, uses more battery']];
-  let lastIn = performance.now(); for (const e of ['touchstart', 'touchmove', 'pointerdown', 'mousemove', 'keydown']) window.addEventListener(e, () => { lastIn = performance.now(); }, { passive: true, capture: true });
+  X.MODES = [['balanced', 'Balanced: smooth on the move, rests when you do'], ['saver', 'Saver: longest battery, lighter effects'], ['smooth', 'Smooth: best motion, uses more battery']];
+  let cost = 0, lastIn = performance.now(); for (const e of ['touchstart', 'touchmove', 'pointerdown', 'mousemove', 'keydown']) window.addEventListener(e, () => { lastIn = performance.now(); }, { passive: true, capture: true });
   const scene = () => { try { return !!(DZ.Mer.scene() || DZ.Love.scene()); } catch (e) { return false; } }, live = () => !!(G.net && G.net.live());
   let fightAt = -1e9, chk = 0; const fight = (now) => { if (now > chk) { chk = now + 250; const p = G.player; if (p && (p.inCar || p.combatT > 0 || (DZ.Radio && DZ.Radio.hot()) || G.zombies.some((z) => z.hp > 0 && z.state === 'chase' && Math.abs(z.x - p.x) < 420 && Math.abs(z.y - p.y) < 300))) fightAt = now; } return now - fightAt < 1500; };
   // how many pictures a second are worth drawing right now
   X.fps = function (now) {
     const m = X.mode(), sc = scene(); if (G.paused && !live() && !sc && !G.battle) return 8; if (live() || sc || G.battle) return m === 'smooth' ? 60 : 30; const moving = G.player && (G.player.moving || G.player.step || DZ.Life.me);
-    if (now - lastIn > 20000 && !moving && !(DZ.Pilot && DZ.Pilot.on) && !fight(now)) return 20; if (m === 'smooth') return 0; if (m === 'saver') return 30; return fight(now) && !(G.even && G.even()) ? 60 : 30; };
-  let prev = 0; X.skip = function (now) { if (!G.running || !G.state) return false; const f = X.fps(now); if (f && now - prev < 1000 / f - 4) return true; prev = now; return false; };
+    if (now - lastIn > 20000 && !moving && !(DZ.Pilot && DZ.Pilot.on) && !fight(now)) return 20; if (m === 'smooth') return 0; if (m === 'saver') return 30; easy = easy ? cost < 11 : cost > 0 && cost < 8; return (fight(now) || (easy && (moving || now - lastIn < 2500))) && !(G.even && G.even()) ? 60 : 30; };
+  let easy = true, prev = 0; X.skip = function (now) { if (!G.running || !G.state) return false; const f = X.fps(now); if (f && now - prev < 1000 / f - 4) return true; prev = now; return false; };
   // a phone that struggles gets the lighter effects by itself
-  let cost = 0, bad = 0; X.took = function (ms) { cost += (ms - cost) * 0.05; if (G.lowFx || G.paused || (G.settings.fx || 'auto') !== 'auto') { bad = 0; return; } bad = cost > 24 ? bad + 1 : Math.max(0, bad - 2); if (bad > 240) { bad = 0; G.lowFx = true; DZ.RenderPX.resize(); UI.toast('✨ Lighter effects are on to keep the game smooth. Change this in System', 'dim'); } }; X.cost = () => cost;
+  let bad = 0; X.took = function (ms) { cost += (ms - cost) * 0.05; if (G.lowFx || G.paused || (G.settings.fx || 'auto') !== 'auto') { bad = 0; return; } bad = cost > 24 ? bad + 1 : Math.max(0, bad - 2); if (bad > 240) { bad = 0; G.lowFx = true; DZ.RenderPX.resize(); UI.toast('✨ Lighter effects are on to keep the game smooth. Change this in System', 'dim'); } }; X.cost = () => cost;
   const fc = G.fxCheck; G.fxCheck = function () { const r = fc.apply(G, arguments); if (X.mode() === 'saver') G.lowFx = true; return r; };
   X.set = function (m) { G.settings.eco = m; G.saveSettings(); G.fxCheck(true); if (DZ.RenderPX && DZ.RenderPX.resize) DZ.RenderPX.resize(); };
   // the same person is drawn many times a second: remember which picture is theirs for a moment
