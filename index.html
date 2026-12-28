@@ -1606,8 +1606,9 @@ window.DZ = window.DZ || {};
   };
   const talentFor = (rar) => (rar >= 3 && Math.random() < 0.3 + (rar - 3) * 0.3 ? U.pick(Object.keys(D.TALENTS)) : null);
 
+  E.MAXLV = 100; const capLv = (l) => Math.max(1, Math.min(E.MAXLV, Math.round(l || 1)));
   E.makeGun = function (base, rarity, level) {
-    const b = D.WEAPONS[base]; const R = D.RARITY[rarity]; level = Math.max(1, level || 1);
+    const b = D.WEAPONS[base]; const R = D.RARITY[rarity]; level = capLv(level);
     const scale = R.mult * (1 + (level - 1) * 0.08) * U.rand(0.92, 1.08);
     return {
       uid: U.uid(), kind: 'weapon', base, name: (rarity >= 4 ? U.pick(D.BRANDS) + ' ' : '') + b.name + (b.exoticName && rarity === 5 ? '' : ''),
@@ -1616,11 +1617,11 @@ window.DZ = window.DZ || {};
     };
   };
   E.makeMelee = function (base, rarity, level) {
-    const b = D.MELEE[base]; const R = D.RARITY[rarity];
+    const b = D.MELEE[base]; const R = D.RARITY[rarity]; level = capLv(level);
     return { uid: U.uid(), kind: 'melee', base, name: b.name, rarity, level: level || 1, dmg: Math.round(b.dmg * R.mult * (1 + ((level || 1) - 1) * 0.08)), speed: b.speed, reach: b.reach, arc: b.arc, stam: b.stam };
   };
   E.makeGear = function (slot, rarity, level) {
-    const R = D.RARITY[rarity]; level = Math.max(1, level || 1); const m = R.mult * (1 + (level - 1) * 0.07);
+    const R = D.RARITY[rarity]; level = capLv(level); const m = R.mult * (1 + (level - 1) * 0.07);
     const g = { uid: U.uid(), kind: 'gear', slot, name: (rarity >= 3 ? U.pick(D.BRANDS) + ' ' : '') + U.pick(D.GEAR_NAMES[slot]), rarity, level, armor: Math.round(U.rand(6, 12) * m), hp: 0, crit: 0, dmgPct: 0, skill: 0, cap: 0, talent: talentFor(rarity) };
     const minor = U.pick(['hp', 'crit', 'dmgPct', 'skill']);
     if (minor === 'hp') g.hp = Math.round(U.rand(8, 16) * m); else if (minor === 'crit') g.crit = Math.round(U.rand(2, 5) * m); else if (minor === 'dmgPct') g.dmgPct = Math.round(U.rand(3, 7) * m); else g.skill = Math.round(U.rand(5, 10) * m);
@@ -1738,15 +1739,19 @@ window.DZ = window.DZ || {};
     if (p.remote) { DZ.G.net && DZ.G.net.sendXp(p, n); return; }
     if (!p.alive) return;
     const morale = E.mood(p) < 30 ? 0.7 : 1;
+    if (p.level >= E.MAXLV) { p.level = E.MAXLV; p.xp = 0; return; }
     p.xp += Math.round(n * morale);
     let need = E.xpNeed(p.level);
-    while (p.xp >= need) {
+    while (p.xp >= need && p.level < E.MAXLV) {
       p.xp -= need; p.level++; p.skillPts++;
       const st = E.stats(p); p.maxHp = st.maxHp; p.hp = p.maxHp;
-      if (p === DZ.G.player) { DZ.UI.toast(`⬆️ Level ${p.level}! +1 skill point`, 'gold'); DZ.Audio && DZ.Audio.play('level'); }
+      if (p === DZ.G.player) { DZ.UI.toast(p.level >= E.MAXLV ? `🏆 Level ${p.level}! That is the highest level. +1 skill point` : `⬆️ Level ${p.level}! +1 skill point`, 'gold'); DZ.Audio && DZ.Audio.play('level'); }
       need = E.xpNeed(p.level);
     }
+    if (p.level >= E.MAXLV) p.xp = 0;
   };
+  // older saves can hold people or items above the top level: the number comes down, the damage and armor they had stay
+  E.capAll = function (o, d) { if (!o || typeof o !== 'object' || d > 12) return; if (/^(weapon|melee|gear)$/.test(o.kind) && o.level > E.MAXLV) o.level = E.MAXLV; for (const k in o) if (o[k] && typeof o[k] === 'object') E.capAll(o[k], (d || 0) + 1); };
   E.xpNeed = (l) => Math.round(100 * Math.pow(l, 1.35));
   E.trainSkill = function (p, sk, amt) {
     if (p.pskills[sk] >= 7) return;
@@ -2564,6 +2569,7 @@ window.DZ = window.DZ || {};
   B.upgradeItem = function (it) {
     const S = DZ.G.state; const lvl = S.facilities.workshop || 0;
     if (lvl < 2) return DZ.UI.toast('Requires Workshop level 2', 'warn');
+    if (it.level >= E.MAXLV) return DZ.UI.toast(`${it.name} is at level ${E.MAXLV}, the highest there is`, 'dim');
     const cost = { materials: 2 + Math.ceil(it.level / 2) };
     if (!B.canAfford(cost)) return DZ.UI.toast(`Need ${B.costStr(cost)}`, 'warn');
     B.pay(cost); it.level++;
@@ -5620,7 +5626,7 @@ DZ.DLC.register({
     if (e.app) e.app.px = look; else e.pxLook = look;
     return look;
   };
-  Doll.gearOf = (e) => { const g = e.gear || {}; if (e.kind === 'human') return { vest: e.faction === 'enclave' || e.role === 'guard' || e.elite, mask: e.faction === 'vulture' && String(e.id).length % 2 === 0, backpack: false, gloves: e.faction !== 'stranger' }; return { mask: !!g.mask, vest: !!g.vest && !(e.app && e.app.px && e.app.px.noVest), backpack: !!g.backpack && !(e.app && e.app.noPack), gloves: !!g.gloves }; };
+  Doll.gearOf = (e) => { const g = e.gear || {}; if (e.kind === 'human') return { vest: e.faction === 'enclave' || e.role === 'guard' || e.elite, mask: e.faction === 'vulture' && String(e.id).length % 2 === 0, backpack: false, gloves: e.faction !== 'stranger' }; const h = (e.app && e.app.px) || {}; return { mask: !!g.mask && !h.hideMask, vest: !!g.vest && !h.noVest && !h.hideVest, backpack: !!g.backpack && !(e.app && e.app.noPack), gloves: !!g.gloves }; };
   Doll.ICON = (code) => 'su:' + code;
   Doll.cidOf = function (e) { return Doll.sheet(Doll.lookOf(e), Doll.gearOf(e), 'body'); };
   Doll.actCidOf = function (e, anim) { return Doll.sheet(Doll.lookOf(e), Doll.gearOf(e), 'bodyx', anim); };
@@ -13389,7 +13395,7 @@ DZ.DLC.register({
       if (N.isHost) {
         if (m.type === 'hello') {
           if (m.v !== VER) { N.send({ type: 'ver', to: m.from, v: VER }); if (N.verT !== m.from) { N.verT = m.from; DZ.UI.toast(`👥 ${str(m.name)} has a different version of the game. You should both close it and open it again`, 'warn'); } return; }
-          const old = N.remotes[m.from]; N.remotes[m.from] = Object.assign(old || { id: m.from, kind: 'person', faction: 'player', remote: true, r: 12, alive: true, onMap: true, hp: 100, maxHp: 100, angle: 0, x: G.player.x + 40, y: G.player.y }, { name: str(m.name) || 'Player', app: m.app, level: Math.max(1, Math.min(99, +m.level || 1)), seen: now(), away: 0 });
+          const old = N.remotes[m.from]; N.remotes[m.from] = Object.assign(old || { id: m.from, kind: 'person', faction: 'player', remote: true, r: 12, alive: true, onMap: true, hp: 100, maxHp: 100, angle: 0, x: G.player.x + 40, y: G.player.y }, { name: str(m.name) || 'Player', app: m.app, level: Math.max(1, Math.min(100, +m.level || 1)), seen: now(), away: 0 });
           welcome(m.from, m.re); if (!old) { DZ.UI.toast(m.re ? `👥 ${str(m.name)} is back` : `👥 ${str(m.name)} joined your world!`, 'gold'); N.onJoin && N.onJoin(N.remotes[m.from]); } setStatus(`${Object.keys(N.remotes).length} player(s) connected`, N.cb);
         } else if (m.type === 'me') {
           const r = N.remotes[m.from]; if (!r) { if (!N.whoT || now() - N.whoT > 1) { N.whoT = now(); N.send({ type: 'who', to: m.from }); } return; }
@@ -13755,7 +13761,7 @@ DZ.DLC.register({
     $('#hpTxt').textContent = Math.ceil(p.hp) + '/' + p.maxHp;
     $('#stFill').style.width = (100 * p.stamina / st.maxStam) + '%';
     $('#pName').innerHTML = `${esc(p.name.split(' ')[0])} <small>Lv${p.level}</small>${p.plague ? ' 🦠' : ''}${DZ.Dark.gas ? ' <span class="red">😷 NO MASK</span>' : ''}${p.injured ? ' 🩸' : ''}${p.crouch ? ' 🤫' : ''}`;
-    $('#xpFill').style.width = (100 * p.xp / E.xpNeed(p.level)) + '%';
+    $('#xpFill').style.width = (p.level >= E.MAXLV ? 100 : 100 * p.xp / E.xpNeed(p.level)) + '%';
     const n = p.needs;
     $('#needs').innerHTML = [['🍗', n.hunger], ['⚡', n.energy], ['💬', n.social], ['🎮', n.fun]].map(([i, v]) => `<div class="need" title="${i}"><i>${i}</i><div class="mini"><div style="width:${v}%;background:${needCol(v)}"></div></div></div>`).join('') + `<div class="need mood" title="Mood">${E.mood(p) > 65 ? '😀' : E.mood(p) > 35 ? '😐' : '😟'}</div>`;
     const night = g.isNight(); const zone = W.zoneAt(p.x, p.y);
@@ -13878,7 +13884,7 @@ DZ.DLC.register({
     el.innerHTML = UI.itemCard(it) + (cur && !isEq ? `<p class="small">Compared to equipped: <b class="${diff >= 0 ? 'green' : 'red'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff)} GS</b></p>` : '') +
       `<div class="row wrap">
         ${!isEq && it.kind !== 'mod' ? `<button class="btn sm primary" id="iEquip">Equip ${it.kind === 'weapon' ? '(' + (slotFor === 'sidearm' ? 'Sidearm' : 'Primary') + ')' : ''}</button>${it.kind === 'weapon' ? `<button class="btn sm" id="iEquipAlt">As ${slotFor === 'sidearm' ? 'Primary' : 'Sidearm'}</button>` : ''}` : ''}
-        ${it.kind !== 'mod' && (G().state.facilities.workshop || 0) >= 2 ? `<button class="btn sm" id="iUp">⬆ Upgrade (${B.costStr({ materials: 2 + Math.ceil(it.level / 2) })})</button>` : ''}
+        ${it.kind !== 'mod' && (G().state.facilities.workshop || 0) >= 2 ? (it.level >= E.MAXLV ? '<button class="btn sm" disabled>⬆ Highest level</button>' : `<button class="btn sm" id="iUp">⬆ Upgrade (${B.costStr({ materials: 2 + Math.ceil(it.level / 2) })})</button>`) : ''}
         ${!isEq && atBase() ? `<button class="btn sm" id="iStash">→ Stash</button>` : ''}
         ${!isEq ? `<button class="btn sm danger" id="iScrap">Dismantle (+${1 + Math.floor(it.rarity / 2)}🧱)</button>` : ''}
       </div>`;
@@ -13910,7 +13916,7 @@ DZ.DLC.register({
           <p class="dim small">Low hunger slows stamina recovery; low energy hurts aim and stamina; low mood reduces XP.</p>
         </div>
         <div class="panel"><h3>Traits</h3>${p.traits.map((t) => `<div>${D.TRAITS[t].icon} <b>${D.TRAITS[t].name}</b> — <span class="dim">${D.TRAITS[t].desc}</span></div>`).join('')}
-        <p class="small">Level ${p.level} · XP ${p.xp}/${E.xpNeed(p.level)} · ${D.BACKGROUNDS[p.background].name}</p></div>
+        <p class="small">Level ${p.level} · ${p.level >= E.MAXLV ? 'Highest level' : `XP ${p.xp}/${E.xpNeed(p.level)}`} · ${D.BACKGROUNDS[p.background].name}</p></div>
       </div></div>`;
     body.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { const k = b.dataset.up; if (p.skillPts > 0 && p.skills[k] < 3) { p.skillPts--; p.skills[k]++; if (!p.loadout[0]) p.loadout[0] = k; else if (!p.loadout[1] && p.loadout[0] !== k) p.loadout[1] = k; UI.renderMenu(); } }));
     body.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => { const s = +b.dataset.slot, k = b.dataset.k; const o = 1 - s; if (p.loadout[o] === k) p.loadout[o] = p.loadout[s]; p.loadout[s] = k; UI.renderMenu(); }));
@@ -14281,6 +14287,7 @@ DZ.DLC.register({
     (data.camps || []).forEach((lib, i) => { if (W.camps[i]) W.camps[i].liberated = lib; });
     if (S.facilities.garden) B.paintGarden();
     G.people = data.people.map((o) => Object.assign(E.makePerson({ id: o.id }), o, { kind: 'person', faction: 'player', r: 12, angle: 0, ai: { act: null, t: 0 }, onMap: !!o.alive, cds: {}, loadout: o.loadout || [null, null] }));
+    for (const p of G.people) { if (p.level > E.MAXLV) { p.level = E.MAXLV; p.xp = 0; } E.capAll(p.gear); E.capAll(p.pack); } E.capAll(S);
     G.player = G.people.find((p) => p.id === S.playerId && p.alive) || G.people.find((p) => p.alive);
     if (!G.player) return false;
     S.playerId = G.player.id;
@@ -14976,7 +14983,7 @@ DZ.DLC.register({
       for (const s of D.GEAR_SLOTS) E.addToPack(p, E.makeGear(s, 5, p.level));
     } },
     GOODIES:  { icon: '🧰', label: '5 of every item, grenades included', run() { for (const id in D.CONSUMABLES) E.addToPack(G.player, { kind: 'cons', id, n: 5 }); } },
-    LEVELUP:  { icon: '⬆️', label: '+5 levels and 5 skill points', run() { const p = G.player; p.level += 5; p.skillPts += 5; p.maxHp = E.stats(p).maxHp; p.hp = p.maxHp; } },
+    LEVELUP:  { icon: '⬆️', label: '+5 levels and 5 skill points', run() { const p = G.player; p.level = Math.min(E.MAXLV, p.level + 5); p.skillPts += 5; p.maxHp = E.stats(p).maxHp; p.hp = p.maxHp; } },
     PRO:      { icon: '🏅', label: 'Max cardio, shooting, fighting and wits', run() { for (const k of D.PSKILLS) G.player.pskills[k] = 7; } },
     HEALALL:  { icon: '💉', label: 'Heal and cure your whole community', run() { for (const q of G.people) if (q.alive) { q.maxHp = E.stats(q).maxHp; q.hp = q.maxHp; q.injured = 0; q.plague = 0; for (const n in q.needs) q.needs[n] = 100; } } },
     NUKE:     { icon: '☢️', label: 'Wipe out every zombie nearby', run() { const p = G.player; let n = 0; nuking = true; try { for (const z of G.zombies.slice()) if (z.hp > 0 && U.dist(z.x, z.y, p.x, p.y) < 1300) { E.kill(z, p); n++; } } finally { nuking = false; } return `${n} zombie${n === 1 ? '' : 's'} wiped out`; } },
@@ -18707,13 +18714,17 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const css = document.createElement('style'); css.textContent = '#zoneBar{display:flex;flex-wrap:wrap;gap:2px 7px;align-items:center;width:max-content;max-width:100%;margin-top:2px;padding:2px 8px;border-left:3px solid #ff8a20;border-radius:3px;background:rgba(16,14,20,.86);color:#ffd9a8;font:700 10px system-ui,sans-serif}#zoneBar b{color:#ff9a3a}#zoneBar u{width:42px;height:4px;background:#3a2a1c;text-decoration:none}#zoneBar s{display:block;height:100%;background:#ff8a20}#zoneBar .full{color:#ff6a5a}#zoneBar em{font-style:normal;color:#fff;background:#c0261c;padding:0 6px;border-radius:3px}body.indz.touch #hud #clock,body.indz.touch #hud #resBar,body.indz.touch #hud #weapon,body.indz.touch #hud #tracker,body.indz.gfxpx #clock,body.indz.gfxpx #resBar,body.indz.gfxpx #weapon,body.indz.gfxpx #tracker{background:rgba(18,17,24,.88)!important;border-color:#ff8a20!important;border-radius:4px!important}#airlock{position:fixed;inset:0;height:var(--full,100%);z-index:90;display:none;align-items:center;justify-content:center;background:repeating-linear-gradient(0deg,rgba(255,138,32,.07) 0 2px,transparent 2px 5px),#0c0b10;color:#ff9a3a;text-align:center;font-family:system-ui,sans-serif}#airlock.on{display:flex;animation:zfl .25s}#airlock i{display:block;font:400 74px/1 system-ui;animation:zsp 2.1s linear}#airlock b{display:block;font-size:24px;letter-spacing:.22em;margin-top:10px}#airlock small{letter-spacing:.3em;color:#ffd9a8}#airlock u{display:block;width:220px;height:5px;margin:16px auto 0;background:#33220f;text-decoration:none}#airlock s{display:block;height:100%;background:#ff8a20;animation:zld 1.9s linear forwards}@keyframes zfl{0%{opacity:0}}@keyframes zsp{to{transform:rotate(180deg)}}@keyframes zld{0%{width:0}to{width:100%}}.zgrid{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left}.zgrid span{opacity:.75}.zshop{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;margin:8px 0;text-align:left}@media (orientation:portrait) and (max-width:640px){body.touch.indz #toasts:has(.slim){top:calc(186px + var(--sat))}body.touch.indz #placeName{top:calc(264px + var(--sat))}}@media (orientation:landscape){body.touch.indz #toasts:has(.slim){top:calc(68px + var(--sat))}}'; document.head.appendChild(css);
 })();
 
-// Bury Me Later — show or hide a worn backpack. Looks only: its armor, bonuses and space still count
+// Bury Me Later — show or hide a worn mask, vest or backpack. Looks only: armor, bonuses, space and clean air still count
 (function () {
-  const G = DZ.G, UI = DZ.UI; const X = (DZ.Looks = {}); X.hidden = (p) => !!(p && p.app && p.app.noPack);
-  X.toggle = (p) => { if (X.hidden(p)) delete p.app.noPack; else p.app.noPack = 1; const N = G.net; if (p === G.player && N && N.isGuest) N.send({ type: 'look', noPack: X.hidden(p) ? 1 : 0 }); DZ.Audio.play('pickup'); DZ.Save.auto(); };
-  const row = (p) => { const d = document.createElement('label'); d.className = 'lbl row between'; d.style.margin = '0 0 8px'; d.innerHTML = `<span>🎒 Show backpack <small class="dim">Looks only, bonuses stay</small></span><label class="toggle"><input type="checkbox" data-looks="1" ${X.hidden(p) ? '' : 'checked'}><span></span></label>`; return d; };
-  const tg = UI.tabGear; UI.tabGear = function (body) { const r = tg.apply(this, arguments), s = body.querySelector('[data-eq="backpack"]'), p = G.player; if (s) { const d = row(p); s.after(d); d.querySelector('input').onchange = () => X.toggle(p); } return r; };
-  const op = UI.openPerson; UI.openPerson = function (q) { const r = op.apply(this, arguments); if (!q || !q.app || !q.gear || !q.gear.backpack || q.remote || !G.people.includes(q) || (G.net && G.net.isGuest && q !== G.player)) return r; const c = document.querySelector('#modal #mClose'); if (c) { const d = row(q); c.before(d); d.querySelector('input').onchange = () => { X.toggle(q); UI.openPerson(q); }; } return r; };
+  const G = DZ.G, UI = DZ.UI; const X = (DZ.Looks = {}); X.hidden = (p, k) => { const a = (p && p.app) || {}, x = a.px || {}; return !!(k === 'mask' ? x.hideMask : k === 'vest' ? x.noVest || x.hideVest : a.noPack); };
+  X.toggle = (p, k) => { if (k === 'mask' || k === 'vest') { const l = Object.assign({}, DZ.Doll.lookOf(p)), h = X.hidden(p, k); if (k === 'mask') delete l.hideMask; else { delete l.hideVest; delete l.noVest; } if (!h) l[k === 'mask' ? 'hideMask' : 'hideVest'] = 1; return DZ.Ward.wear(p, l); }
+    if (X.hidden(p)) delete p.app.noPack; else p.app.noPack = 1; const N = G.net; if (p === G.player && N && N.isGuest) N.send({ type: 'look', noPack: X.hidden(p) ? 1 : 0 }); DZ.Audio.play('pickup'); DZ.Save.auto(); };
+  const ALL = { mask: ['😷', 'mask', 'protection stays'], vest: ['🦺', 'bulletproof vest', 'armor stays'], backpack: ['🎒', 'backpack', 'bonuses stay'] };
+  // a ready-made pixel character has its clothes painted on, so there is no mask or vest to take off
+  const fixed = (p, k) => { const c = p.app && p.app.pc; return k !== 'backpack' && !!c && c !== 'custom' && !!(DZ.Pack && DZ.Pack.CH && DZ.Pack.CH[c]); };
+  const row = (p, k) => { const d = document.createElement('label'); d.className = 'lbl row between'; d.style.margin = '0 0 8px'; d.innerHTML = `<span>${ALL[k][0]} Show ${ALL[k][1]} <small class="dim">Looks only, ${ALL[k][2]}</small></span><label class="toggle"><input type="checkbox" data-looks="${k}" ${X.hidden(p, k) ? '' : 'checked'}><span></span></label>`; return d; };
+  const tg = UI.tabGear; UI.tabGear = function (body) { const r = tg.apply(this, arguments), p = G.player; for (const k in ALL) { if (fixed(p, k)) continue; const s = body.querySelector(`[data-eq="${k}"]`); if (s) { const d = row(p, k); s.after(d); d.querySelector('input').onchange = () => X.toggle(p, k); } } return r; };
+  const op = UI.openPerson; UI.openPerson = function (q) { const r = op.apply(this, arguments); if (!q || !q.app || !q.gear || q.remote || !G.people.includes(q) || (G.net && G.net.isGuest && q !== G.player)) return r; const c = document.querySelector('#modal #mClose'); if (c) for (const k in ALL) { if (!q.gear[k] || fixed(q, k)) continue; const d = row(q, k); c.before(d); d.querySelector('input').onchange = () => { X.toggle(q, k); UI.openPerson(q); }; } return r; };
 })();
 
 // Bury Me Later — the yard of the homestead: stone paths, cabin signs, lamps on strings, flowers and clutter
@@ -19129,7 +19140,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const G = DZ.G, U = DZ.U, W = DZ.World, UI = DZ.UI, Dl = DZ.Doll, TS = U.TILE, esc = U.esc; const X = (DZ.Ward = {}); const guest = () => !!(G.net && G.net.isGuest), first = (n) => String(n).split(' ')[0];
   // what counts as clothes. Hair, skin and body stay with the person when an outfit is swapped
   const WEAR = X.WEAR = ['suit', 'topItem', 'bottomItem', 'shoesItem', 'hatItem', 'top', 'topCol', 'pants', 'pantsCol', 'shoesCol', 'boots', 'hat', 'mask', 'gloves', 'topTint', 'topAccent', 'bottomTint', 'bottomAccent', 'shoesTint', 'hatTint', 'gloveTint', 'maskTint', 'packTint', 'vestTint', 'noVest', 'rank', 'overItem', 'neckItem', 'beltItem', 'shinItem', 'sockItem', 'eyesItem', 'mouthItem', 'handItem'];
-  const KEYS = X.KEYS = WEAR.concat(['sex', 'skin', 'hair', 'hairCol']);
+  const KEYS = X.KEYS = WEAR.concat(['sex', 'skin', 'hair', 'hairCol', 'hideMask', 'hideVest']);
   // ---------- clothes only the Atelier sells
   const I = (id, slot, name, kind, pattern, cols, price) => ({ id: 'at_' + id, slot, name, kind, pattern, cols, price, shop: 1 });
   X.SHOP = [
@@ -19159,24 +19170,24 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const PAL = ['#1a1a1a', '#e8e2d0', '#6a6a6a', '#a83030', '#d86a2a', '#e0b830', '#5a8a3a', '#2e5a3a', '#5d6b3a', '#3a8ab0', '#2a4a90', '#1e2a4a', '#6a3a9a', '#c85a9a', '#7a4a2a', '#c8a878'];
   const TABS = [['set', 'Outfits'], ['top', 'Tops'], ['bottom', 'Bottoms'], ['shoes', 'Shoes'], ['hat', 'Hats'], ['layer', 'Layers'], ['face', 'Face & hands'], ['suit', 'Suits'], ['hair', 'Hair'], ['gear', 'Gear']]; let tick = null;
   X.open = function (q, back, tab) {
-    q = q || G.player; if (!X.canDress(q)) return UI.toast('Only you or your own survivors can change here', 'warn'); const full = X.home(); let L = Object.assign({}, Dl.lookOf(q)), start = Object.assign({}, L), cur = full ? tab || 'top' : 'set', keepY = 0; const g = Dl.gearOf(q); g.vest = !!(q.gear && q.gear.vest); const gv = (l) => Object.assign({}, g, { vest: g.vest && !l.noVest });
+    q = q || G.player; if (!X.canDress(q)) return UI.toast('Only you or your own survivors can change here', 'warn'); const full = X.home(); let L = Object.assign({}, Dl.lookOf(q)), start = Object.assign({}, L), cur = full ? tab || 'top' : 'set', keepY = 0; const g = Dl.gearOf(q); g.vest = !!(q.gear && q.gear.vest); g.mask = !!(q.gear && q.gear.mask); const gv = (l) => Object.assign({}, g, { vest: g.vest && !l.noVest && !l.hideVest, mask: g.mask && !l.hideMask });
     const done = () => { clearInterval(tick); UI.closeModal(); if (back) back(); else if (!document.getElementById('menu').classList.contains('hidden')) UI.renderMenu(); };
     const icon = (k) => (DZ.Pack && DZ.Pack.iconHtml(k, 'chipi')) || '', chip = (set, label, on, ic) => `<button class="chip kit ${on ? 'on' : ''}" data-w='${JSON.stringify(set)}'>${ic ? icon(ic) : ''}${label}</button>`, sw = (set, col, on) => `<button class="sw ${on ? 'on' : ''}" data-w='${JSON.stringify(set)}' style="background:${col}" aria-label="Colour"></button>`;
     const tint = (k, label, extra) => `<div class="row wrap tint"><small class="dim">${label}</small><button class="sw rs ${L[k] ? '' : 'on'}" data-w='${JSON.stringify({ [k]: null })}' title="Original colours">↺</button>${PAL.map((c) => sw(Object.assign({ [k]: c }, extra && extra(c)), c, L[k] === c)).join('')}</div>`;
     const it = (id) => (id && DZ.Pack.WARD[id]) || null, whole = () => (L.suit >= 0 ? 'suit' : it(L.topItem) && /dress|jumpsuit/.test(it(L.topItem).kind) ? it(L.topItem).name.toLowerCase() : ''), list = (slot, extra) => items(slot).map((i) => chip(Object.assign({ [slot + 'Item']: i.id }, L[slot + 'Item'] === i.id ? null : slot === 'top' || slot === 'bottom' ? { [slot + 'Tint']: null, [slot + 'Accent']: null } : { [slot + 'Tint']: null }, extra), i.name, (slot === 'hat' || L.suit < 0 || slot === 'shoes') && L[slot + 'Item'] === i.id && !(slot === 'shoes' && L.boots >= 0), 'wd:' + i.id)).join('');
     const pane = () => {
       if (cur === 'set') { const s = X.st().sets; return `${full ? DZ.Threads.quick(chip) : ''}<div class="sets">${s.map((o, i) => `<div class="setc ${same(o.w, L) ? 'on' : ''}"><button data-set="${i}"><canvas width="60" height="76" data-sc="${i}"></canvas><span>${esc(o.n)}</span></button><button class="setx" data-del="${i}" aria-label="Delete ${esc(o.n)}">✕</button></div>`).join('')}</div>${s.length ? '' : '<p class="small dim">No saved outfits yet. Save what you have on now, and you can change back into it anywhere.</p>'}${s.length < 8 ? '<button class="btn sm" id="wSave">💾 Save these clothes</button>' : '<p class="small dim">All 8 places are full. Delete one to save another.</p>'}${full ? '' : '<p class="small dim">To pick new clothes, go to Haven, your own base, or the Atelier in Meridian City.</p>'}`; }
-      if (cur === 'layer' || cur === 'face') return DZ.Threads.pane(cur, L, chip, g);
-      if (cur === 'top') return `${g.vest ? `<div class="row wrap"><small class="dim">${L.noVest ? 'Your vest is hidden.' : 'Your vest covers your top.'}</small>${chip({ noVest: L.noVest ? null : 1 }, L.noVest ? 'Show vest' : 'Hide vest', false)}</div>` : ''}<div class="row wrap">${list('top', { suit: -1 })}${Object.entries(Dl.TOPS).map(([k, n]) => chip({ topItem: null, top: k, suit: -1 }, 'Plain ' + n.toLowerCase(), L.suit < 0 && !L.topItem && L.top === k)).join('')}</div>${L.suit >= 0 ? '' : tint('topTint', 'Colour', (c) => (L.topItem ? null : { topCol: c })) + (L.topItem ? tint('topAccent', 'Pattern') : '')}`;
+      if (cur === 'layer' || cur === 'face') return DZ.Threads.pane(cur, L, chip, gv(L));
+      if (cur === 'top') return `${g.vest ? `<div class="row wrap"><small class="dim">${L.noVest || L.hideVest ? 'Your vest is hidden.' : 'Your vest covers your top.'}</small>${chip({ noVest: null, hideVest: L.noVest || L.hideVest ? null : 1 }, L.noVest || L.hideVest ? 'Show vest' : 'Hide vest', false)}</div>` : ''}<div class="row wrap">${list('top', { suit: -1 })}${Object.entries(Dl.TOPS).map(([k, n]) => chip({ topItem: null, top: k, suit: -1 }, 'Plain ' + n.toLowerCase(), L.suit < 0 && !L.topItem && L.top === k)).join('')}</div>${L.suit >= 0 ? '' : tint('topTint', 'Colour', (c) => (L.topItem ? null : { topCol: c })) + (L.topItem ? tint('topAccent', 'Pattern') : '')}`;
       if (cur === 'bottom') { const w = whole(); if (w) return `<p class="small dim">Your ${esc(w)} covers your legs. Pick another top to wear trousers or a skirt.</p>`; return `<div class="row wrap">${list('bottom')}${Object.entries(Dl.PANTS).map(([k, n]) => chip({ bottomItem: null, pants: k }, 'Plain ' + n.toLowerCase(), !L.bottomItem && L.pants === k)).join('')}</div>${L.bottomItem ? tint('bottomTint', 'Colour') + tint('bottomAccent', 'Pattern') : `<div class="row wrap tint"><small class="dim">Colour</small>${PAL.map((c) => sw({ pantsCol: c }, c, L.pantsCol === c)).join('')}</div>`}`; }
       if (cur === 'shoes') return `<div class="row wrap">${list('shoes', { boots: -1 })}${Dl.BOOTS.map((b, i) => chip({ boots: i, shoesItem: null }, b.name, L.boots === i, 'su:' + b.icon)).join('')}${chip({ boots: -1, shoesItem: null }, 'Plain shoes', L.boots < 0 && !L.shoesItem)}</div>${L.boots >= 0 || L.shoesItem ? tint('shoesTint', 'Colour') : `<div class="row wrap tint"><small class="dim">Colour</small>${PAL.map((c) => sw({ shoesCol: c }, c, L.shoesCol === c)).join('')}</div>`}`;
       if (cur === 'hat') return `<div class="row wrap">${Object.entries(Dl.HATS).map(([k, n]) => chip({ hat: k, hatItem: null }, n, !L.hatItem && L.hat === k)).join('')}${list('hat', { hat: 'none' })}</div>${L.hatItem || L.hat !== 'none' ? tint('hatTint', 'Colour') : ''}`;
       if (cur === 'suit') return `<div class="row wrap">${chip({ suit: -1 }, 'No suit', L.suit < 0)}${Dl.SUITS.map((s, i) => chip({ suit: i }, s.name, L.suit === i, 'su:' + s.icon)).join('')}</div>${L.suit >= 0 ? tint('topTint', 'Colour') + tint('topAccent', 'Trim') : ''}`;
       if (cur === 'hair') return `<div class="sets hairs">${Object.entries(Dl.HAIRS).map(([k, n]) => `<div class="setc ${L.hair === k ? 'on' : ''}"><button data-w='${JSON.stringify({ hair: k })}'><canvas width="64" height="60" data-hc="${k}"></canvas><span>${n}</span></button></div>`).join('')}</div><div class="row wrap tint"><small class="dim">Colour</small>${Dl.HAIR_COLS.map((c, i) => sw({ hairCol: i }, c, L.hairCol === i)).join('')}</div>`;
-      const o = []; if (g.mask) o.push(`<label class="lbl">Mask</label><div class="row wrap">${Dl.MASKS.map((s, i) => chip({ mask: i }, s.name, L.mask === i, 'su:' + s.icon)).join('')}</div>${tint('maskTint', 'Colour')}`); if (g.gloves) o.push(`<label class="lbl">Gloves</label><div class="row wrap">${Dl.GLOVES.map((s, i) => chip({ gloves: i }, s.name, L.gloves === i, 'su:' + s.icon)).join('')}</div>${tint('gloveTint', 'Colour')}`); if (g.vest) o.push(`<label class="lbl">Vest</label>${tint('vestTint', 'Colour')}`); if (g.backpack) o.push(`<label class="lbl">Backpack</label>${tint('packTint', 'Colour')}`);
+      const o = []; if (g.mask) o.push(`<label class="lbl">Mask</label><div class="row wrap">${chip({ hideMask: L.hideMask ? null : 1 }, L.hideMask ? 'Show mask' : 'Hide mask', false)}${Dl.MASKS.map((s, i) => chip({ mask: i }, s.name, L.mask === i, 'su:' + s.icon)).join('')}</div>${tint('maskTint', 'Colour')}`); if (g.gloves) o.push(`<label class="lbl">Gloves</label><div class="row wrap">${Dl.GLOVES.map((s, i) => chip({ gloves: i }, s.name, L.gloves === i, 'su:' + s.icon)).join('')}</div>${tint('gloveTint', 'Colour')}`); if (g.vest) o.push(`<label class="lbl">Vest</label><div class="row wrap">${chip({ noVest: null, hideVest: L.noVest || L.hideVest ? null : 1 }, L.noVest || L.hideVest ? 'Show vest' : 'Hide vest', false)}</div>${tint('vestTint', 'Colour')}`); if (g.backpack) o.push(`<label class="lbl">Backpack</label>${tint('packTint', 'Colour')}`);
       return o.join('') || '<p class="small dim">Put on a mask, gloves, vest or backpack in the Gear menu, then choose its style here.</p>';
     };
-    const dirty = () => !same(L, start) || L.hair !== start.hair || L.hairCol !== start.hairCol;
+    const dirty = () => !same(L, start) || !L.hideMask !== !start.hideMask || !L.hideVest !== !start.hideVest || L.hair !== start.hair || L.hairCol !== start.hairCol;
     const render = () => {
       UI.modal(`<div class="wdr"><div class="wdL"><canvas id="wdP" width="120" height="150"></canvas><button class="btn sm" id="wRnd" ${full ? '' : 'style="display:none"'}>🎲 Surprise me</button></div><div class="wdR"><h2>👕 ${q === G.player ? 'Change clothes' : esc(first(q.name)) + "'s clothes"}</h2>${full ? `<div class="wdT">${TABS.map(([k, n]) => `<button class="chip ${cur === k ? 'on' : ''}" data-wt="${k}">${n}</button>`).join('')}</div>` : ''}<div class="wdB" id="wdB">${G.settings.gfx === 'px' ? '' : '<p class="small dim">Clothes show in Pixel mode.</p>'}${pane()}</div></div></div><div class="row wdF"><button class="btn grow" id="wNo">${dirty() ? 'Cancel' : 'Close'}</button><button class="btn primary grow" id="wOk" ${dirty() ? '' : 'disabled'}>Wear it</button></div>`, 'wardm');
       const $ = (s) => document.querySelector('#modal ' + s), A = (s) => document.querySelectorAll('#modal ' + s), pick = (o) => { keepY = $('#wdB').scrollTop; Object.assign(L, o); DZ.Audio.play('ui'); render(); }; $('#wdB').scrollTop = keepY;
@@ -21907,7 +21918,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     document.querySelectorAll('[data-jc]').forEach((cv) => { try { const K = DZ.Pack, m = K && DZ.Doll && K.portrait(DZ.Doll.cidOf({ kind: 'person', id: 'jc', faction: 'player', app: app(by[cv.dataset.jc]), gear: {} }), 'front', 56), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; if (m) x.drawImage(m, m.width * 0.28, m.height * 0.42, m.width * 0.44, m.height * 0.44, 4, 8, 104, 104); else UI.portrait(cv, app(by[cv.dataset.jc]), {}); } catch (e) {} }); document.querySelectorAll('[data-j]').forEach((b) => (b.onclick = () => X.pick(b.dataset.j)));
   };
   X.pick = function (id) {
-    const c = by[id], j = J(), me = G.player; if (!c || !j || j.pal) return; UI.closeModal(); const old = G.humans.find((h) => h.jr === id), p = E.makePerson({ name: c.name, app: app(c), background: c.bg, kit: c.kit, level: Math.max(2, me.level) }); p.x = old ? old.x : me.x + 34; p.y = old ? old.y : me.y; p.onMap = true; p.follower = true; p.perk = id; if (id === 'theo') { p.gear.vest = E.makeGear('vest', 2, p.level); p.level = Math.max(3, me.level + 1); const s = E.stats(p); p.maxHp = s.maxHp; } p.hp = p.maxHp;
+    const c = by[id], j = J(), me = G.player; if (!c || !j || j.pal) return; UI.closeModal(); const old = G.humans.find((h) => h.jr === id), p = E.makePerson({ name: c.name, app: app(c), background: c.bg, kit: c.kit, level: Math.max(2, me.level) }); p.x = old ? old.x : me.x + 34; p.y = old ? old.y : me.y; p.onMap = true; p.follower = true; p.perk = id; if (id === 'theo') { p.gear.vest = E.makeGear('vest', 2, p.level); p.level = Math.min(E.MAXLV, Math.max(3, me.level + 1)); const s = E.stats(p); p.maxHp = s.maxHp; } p.hp = p.maxHp;
     for (const o of G.people) { p.rel[o.id] = U.randi(0, 15); o.rel[p.id] = p.rel[o.id]; } p.rel[me.id] = me.rel[p.id] = 35; G.people.push(p); if (old) G.humans.splice(G.humans.indexOf(old), 1); j.pal = p.id; j.left = j.left.filter((q) => q !== id); const m = M.offer('journey', true); if (m) M.accept(m.uid); setTimeout(() => talk(p, c.say[0]), 1200); if (tip) { tip = null; tt(); } DZ.Save.auto(true);
   };
   // the two who stay sit at the fire until they set out themselves
