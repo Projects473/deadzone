@@ -441,29 +441,81 @@ body.gfxpx #promptBtn { border: 2px solid #3a2808; box-shadow: inset 0 -3px 0 rg
 </style>
 </head>
 <body>
+  <!-- Loading screen: what is left of the city. Somebody walks through it as the game comes in -->
+  <style>#ldScr{position:fixed;inset:0;z-index:9000;background:#1a1220;overflow:hidden;transition:opacity .6s;color:#fff;text-align:center;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}#ldScr.out{opacity:0;pointer-events:none}#ldC{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#ldLogo{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 9vh);padding:0 16px}#ldLogo b{display:block;font:900 clamp(34px,10vw,64px)/1 system-ui,sans-serif;letter-spacing:1px;text-shadow:0 4px 0 #1c0e18,0 0 24px rgba(255,150,80,.35)}#ldLogo i{display:block;margin-top:10px;font:800 clamp(11px,3vw,16px)/1 system-ui,sans-serif;letter-spacing:4px;color:#ffb25a}#ldLow{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4vh);width:min(520px,88vw);margin:auto}#ldE{display:block;width:100%;height:56px}#ldT{font-weight:800;font-size:17px;text-shadow:0 2px 3px #000}#ldS{margin-top:8px;min-height:38px;font-size:14px;line-height:1.35;color:#ecd9cc;text-shadow:0 1px 2px #000}@media(orientation:landscape) and (max-height:520px){#ldLogo{top:5vh}#ldLogo b{font-size:38px}#ldE{height:38px}#ldLow{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}#ldS{margin-top:3px;min-height:20px}}</style>
+  <div id="ldScr" role="status"><canvas id="ldC"></canvas><div id="ldLogo"><b>BURY ME LATER</b><i>A ZOMBIE SURVIVAL STORY</i></div><div id="ldLow"><canvas id="ldE"></canvas><div id="ldT">Loading… 0%</div><div id="ldS">The first time takes a while (about 16 MB). After that it opens from this device.</div></div></div>
+<script>
+(function () {
+  var total = 24840384, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
+  window.addEventListener('error', function (e) { if (e.message && !err) err = String(e.message).slice(0, 160); });
+  function stop(a, b) { if (halt) return; halt = 1; clearInterval(tm); $('ldT').textContent = a; $('ldS').textContent = b; var k = document.createElement('button'); k.className = 'btn primary'; k.textContent = 'Try again'; k.style.marginTop = '.6em'; k.onclick = function () { location.reload(); }; $('ldLow').appendChild(k); }
+  window.addEventListener('load', function () { if (!window.DZ_END) stop('The download stopped early', 'Check your connection, then try again. Your saves are safe.'); });
+  var TIPS = ['Running is loud. Walk when you’re near houses.', 'Board up the door before you sleep. Then board it again.', 'Screamers call the others. Drop them first.', 'Never go into a Dark Zone without a mask.', 'Bloaters burst. Shoot them from far away.', 'Rain hides your footsteps.', 'Snow slows the dead down. It slows you down too.', 'If somebody’s busy, ask them to come when they’re done.', 'A town you help will remember it. So will one you don’t.', 'If something’s hunting you, turn a corner and keep quiet.'], tip = Math.floor(Math.random() * TIPS.length);
+  var tm = setInterval(function () {
+    if (!$('ldBox')) { clearInterval(tm); f = 1; over = Date.now(); return; }
+    var n = 0, s = document.scripts; for (var i = 0; i < s.length; i++) for (var c = s[i].firstChild; c; c = c.nextSibling) n += c.length || 0;
+    f = Math.min(1, n / total); var done = document.readyState === 'complete'; $('ldT').textContent = f < .97 ? 'Loading… ' + Math.round(f * 100) + '%' : 'Nearly there…'; var a = Date.now() - t0; if (a > 6000) $('ldS').textContent = TIPS[(tip + Math.floor((a - 6000) / 5000)) % TIPS.length];
+    if (done && window.DZ_END) { if (!window.ldD) window.ldD = Date.now(); if (Date.now() - window.ldD > 30000) stop('The game could not start', err || 'Close other apps and tabs, then try again.'); }
+  }, 300);
+
+  // ---------- the picture, drawn small and enlarged
+  var cv = $('ldC'), x = cv.getContext('2d'), ec = $('ldE'), e = ec.getContext('2d'), W = 0, H = 0, bg = null, last = 0, seed = 7, R = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  function px(c, col, l) { c.fillStyle = col; for (var i = 0; i < l.length; i++) c.fillRect(l[i][0] | 0, l[i][1] | 0, l[i][2] | 0, l[i][3] | 0); }
+  // one ruined building: [left, ground, width, height], a torn top, floors showing where the wall is gone
+  function ruin(c, X, Y, w, h, C, o) {
+    var top = [], i, y, v = R() * 5; for (i = 0; i < w; i++) { if (i % 4 === 0) v = Math.max(0, Math.min(h * .34, v + (R() - .46) * 13)); top[i] = Math.round(v); } var side = R() < .5, bw = Math.round(w * (.3 + R() * .2)), bh = Math.round(h * (.25 + R() * .25)); // a bite out of one corner
+    if (o.bite) for (i = 0; i < bw; i++) { var q = side ? i : w - 1 - i; top[q] = Math.max(top[q], Math.round(bh * (1 - i / bw) + (R() * 4))); }
+    for (i = 0; i < w; i++) { px(c, C[0], [[X + i, Y - h + top[i], 1, h - top[i]]]); if (o.d) px(c, C[1], [[X + i, Y - h + top[i], 1, 1]]); } if (o.d) { px(c, C[1], [[X, Y - h + top[0], 2, h - top[0]]]); px(c, C[2], [[X + w - 2, Y - h + top[w - 1], 2, h - top[w - 1]]]); }
+    var fx = o.fx || 6, fy = o.fy || 8; for (y = Y - h + 5; y < Y - 6; y += fy) for (i = 4; i < w - 5; i += fx) { if (y < Y - h + Math.max(top[i], top[i + 2]) + 3) continue; var z = R(); if (z < .1) continue; px(c, z > .955 && o.lit ? '#ffb24a' : C[3], [[X + i, y, fx - 3, fy - 4]]); if (o.d && z < .4) px(c, C[2], [[X + i, y, 1, fy - 4]]); if (o.d && z > .4 && z < .5) px(c, C[1], [[X + i - 1, y + 1, fx - 1, 1]]); }
+    if (o.d) { for (i = 0; i < w; i += 5) if (R() < .5) px(c, C[3], [[X + i, Y - h + top[i] - 3 - R() * 6, 1, 8]]); // bent steel
+      if (o.bite) for (y = Y - h + 5 + fy; y < Y - h + bh; y += fy) { var r = Math.round(bw * (1 - (y - Y + h) / bh)); px(c, C[2], [[side ? X + 2 : X + w - r - 1, y, Math.max(0, r - 1), 1]]); }
+      var a = X + w * (.3 + R() * .4), e = Y - h * .55; for (i = 0; i < h * .4; i++) { px(c, C[3], [[a, e + i, 1, 1]]); a += (R() - .5) * 2.2; } } }
+  function car(c, X, Y, col, s) { px(c, 'rgba(10,6,12,.45)', [[X - 1, Y - 1, 30, 3]]); px(c, '#120c12', [[X, Y - 9, 28, 8], [X + 6, Y - 14, 15, 6]]); px(c, col, [[X + 1, Y - 8, 26, 5], [X + 7, Y - 13, 13, 5]]); px(c, '#2a2028', [[X + 8, Y - 12, 5, 4], [X + 15, Y - 12, 4, 4]]); px(c, '#7a4428', [[X + 3, Y - 7, 6, 2], [X + 17, Y - 5, 7, 2]]); px(c, '#120c12', s ? [[X + 4, Y - 3, 5, 3], [X + 20, Y - 4, 6, 4]] : [[X + 3, Y - 4, 6, 4], [X + 20, Y - 3, 5, 3]]); }
+  function lamp(c, X, Y, n) { px(c, '#1a121c', [[X, Y - n, 2, n]]); for (var i = 0; i < 13; i++) px(c, '#1a121c', [[X + i, Y - n + Math.round(i * i * .07), 2, 2]]); px(c, '#30242e', [[X + 11, Y - n + 11, 5, 3]]); }
+  var fires = [], smoke = []; function build() {
+    var vw = scr.clientWidth || innerWidth, vh = scr.clientHeight || innerHeight, k = Math.max(2, Math.round(Math.min(vw, vh) / 170)); W = Math.ceil(vw / k); H = Math.ceil(vh / k); cv.width = W; cv.height = H; seed = 41; bg = document.createElement('canvas'); bg.width = W; bg.height = H; var c = bg.getContext('2d'), low = vh < 520, G = Math.round(H * (low ? .56 : .66)), T = Math.min(G * .62, 190), i, x0; fires = []; smoke = [];
+    var S = ['#1d1530', '#2a1a38', '#3f213f', '#5c2c42', '#813a40', '#a94c3c', '#cc6638', '#e08a44']; for (i = 0; i < 8; i++) { px(c, S[i], [[0, G * i / 8, W, G / 8 + 2]]); if (i) for (var d = 0; d < W; d += 4) px(c, S[i], [[d + (i % 2) * 2, G * i / 8 - 2, 2, 1]]); }
+    var mx = Math.round(W * .3), my = Math.round(G * .8), rr = low ? 20 : 27; [[rr + 14, 'rgba(255,210,130,.08)'], [rr + 7, 'rgba(255,210,130,.13)'], [rr, '#ffdc92']].forEach(function (q) { c.fillStyle = q[1]; for (var y = -q[0]; y <= q[0]; y++) { var w = Math.floor(Math.sqrt(q[0] * q[0] - y * y)); c.fillRect(mx - w, my + y, w * 2 + 1, 1); } });
+    for (i = 0; i < 9; i++) { var w9 = W * (.3 + R() * .4), a9 = R() * W - w9 / 2, b9 = G * (.12 + R() * .55); px(c, 'rgba(30,16,30,.2)', [[a9, b9, w9, 3], [a9 + 9, b9 - 3, w9 * .6, 3], [a9 + w9 * .3, b9 + 3, w9 * .5, 2]]); }
+    for (x0 = -4; x0 < W; ) { var w1 = 10 + R() * 14 | 0; ruin(c, x0, G, w1, T * (.42 + R() * .5) | 0, ['#8a4644', '', '', '#7a3c40'], { fx: 5, fy: 6, bite: R() < .4 }); x0 += w1 + (R() * 5 | 0); } px(c, 'rgba(224,130,70,.2)', [[0, G - T * .5, W, T * .5]]);
+    for (x0 = -7; x0 < W; ) { var w2 = 18 + R() * 16 | 0, h2 = T * (.4 + R() * .42) | 0; ruin(c, x0, G, w2, h2, ['#53303c', '#6e3e44', '#442634', '#38202e'], { fx: 5, fy: 7, bite: R() < .6, lit: 1 }); if (R() < .4) smoke.push([x0 + w2 / 2, G - h2 * .8, R() * 9]); x0 += w2 + 2 + (R() * 9 | 0); }
+    // the leaning tower, drawn straight and pushed over row by row
+    var tw = 34, th = T | 0, tc = document.createElement('canvas'), tx = Math.round(W * .68); tc.width = tw + 8; tc.height = th + 14; ruin(tc.getContext('2d'), 4, th + 14, tw, th, ['#3a2432', '#54343e', '#2c1a28', '#1e1220'], { d: 1, bite: 1, lit: 1, fy: 8 }); for (i = 0; i < th + 14; i++) c.drawImage(tc, 0, i, tw + 8, 1, tx - Math.round((th + 14 - i) * .15), G - th - 14 + i, tw + 8, 1); smoke.push([tx - th * .12 + 12, G - th * .82, 2]); fires.push([tx + 6, G - 34, .8]);
+    [[-9, 44, .56], [W * .2 | 0, 30, .34], [W - 30, 46, .5]].concat(W > 260 ? [[W * .38 | 0, 40, .5], [W * .5 | 0, 28, .3], [W * .82 | 0, 34, .36]] : []).forEach(function (q, j) { ruin(c, q[0], G + 2, q[1], T * q[2] | 0, ['#2c1b29', '#44293a', '#20131f', '#150c16'], { d: 1, bite: 1, lit: j !== 1, fx: 7, fy: 9 }); if (j < 2) fires.push([q[0] + q[1] * .55, G - T * q[2] * .45, .8]); });
+    // the street: pavement, tar, a torn middle line, a hole, rubble and what people left standing
+    px(c, '#2a1c28', [[0, G, W, H - G]]); px(c, '#4a323c', [[0, G, W, 2]]); px(c, '#38262f', [[0, G + 2, W, 7]]); px(c, '#1c121c', [[0, G + 9, W, 2]]); for (i = 0; i < W; i += 13) px(c, '#2a1c28', [[i + R() * 3, G + 2, 1, 7]]); var ry = G + (low ? 30 : 42); for (i = -6; i < W; i += 24) if (R() < .8) px(c, '#8a6a4a', [[i, ry + 7, 8 + R() * 6, 2]]);
+    for (i = 0; i < W * (H - G) / 70; i++) px(c, ['#342430', '#221620', '#3c2a34'][i % 3], [[R() * W, G + 12 + R() * (H - G), 1 + R() * 3, 1]]); for (var n = 0; n < W / 30; n++) { var u = R() * W, v = G + 14 + R() * 40; for (i = 0; i < 18; i++) { px(c, '#140c14', [[u, v, 2, 1]]); u += 1 + R(); v += (R() - .45) * 2.2; } }
+    var pile = function (X, Y, w) { for (var i = 0; i < w * 1.6; i++) { var z = R(), a = X + z * w, m = Math.sin(z * 3.1) * w * .26; px(c, ['#4a323a', '#38242e', '#5e4246', '#24161f'][i % 4], [[a, Y - R() * m, 2 + R() * 4, 1 + R() * 3]]); } }; pile(-6, G + 6, 44); pile(W * .56, G + 5, 48); pile(W - 26, G + 7, 40); pile(W * .32, G + 5, 22);
+    car(c, Math.round(W * .1), G + 21, '#6a4a48', 1); car(c, Math.round(W * .74), G + 19, '#4a5058', 0); fires.push([W * .74 + 22, G + 9, 1.1]); smoke.push([W * .74 + 22, G + 2, 5]); if (W > 260) car(c, Math.round(W * .45), G + 20, '#7a5a38', 1); lamp(c, Math.round(W * .43), G + 8, 44); if (W > 260) lamp(c, Math.round(W * .9), G + 8, 40);
+    build.at = [ry + 6]; var q = devicePixelRatio || 1; ec.width = ec.clientWidth * q; ec.height = ec.clientHeight * q;
+  }
+  // people as dark shapes. a: 1 the survivor with a pack and a rifle, 0 one of the dead
+  function body(X, Y, t, a) {
+    X |= 0; var s = Math.sin(t * (a ? 9 : 3.4)), o = a ? '#0e080e' : '#3c4a38', b = a ? Math.abs(Math.cos(t * 9)) < .4 ? 1 : 0 : 0, l = Math.round(s * (a ? 3 : 2)); px(x, 'rgba(8,4,8,.4)', [[X - 6, Y - 1, 13, 2]]); Y -= b; px(x, o, [[X - 2 + l, Y - 7, 3, 7], [X - 2 - l, Y - 7, 3, 7], [X - 2, Y - 9, 4, 4]]);
+    if (a) { px(x, o, [[X - 3, Y - 17, 6, 9], [X - 2, Y - 23, 5, 6]]); px(x, '#5a3a2a', [[X - 7, Y - 17, 4, 8]]); px(x, '#7a5236', [[X - 7, Y - 17, 4, 2]]); px(x, '#a8402e', [[X - 2, Y - 18, 5, 2], [X - 4 - (s > 0 ? 1 : 0), Y - 18, 2, 1]]); px(x, '#2a2a34', [[X + 1, Y - 13, 9, 2], [X + 1, Y - 12, 2, 3]]); px(x, '#e0944e', [[X + 2, Y - 22, 1, 3], [X + 2, Y - 16, 1, 5]]); }
+    else { px(x, o, [[X - 2, Y - 16, 6, 8], [X, Y - 21, 5, 5], [X + 3, Y - 15 + (s > 0 ? 1 : 0), 7, 2], [X + 2, Y - 12, 6, 2]]); px(x, '#86a068', [[X + 3, Y - 20, 2, 3], [X + 9, Y - 15 + (s > 0 ? 1 : 0), 2, 2]]); px(x, '#ffdf6a', [[X + 3, Y - 19, 1, 1]]); }
+  }
+  var bits = []; function frame() {
+    if (!scr) return; var n = Date.now(), t = (n - t0) / 1000; if (over && n - over > 350 && !scr.className) scr.className = 'out'; if (over && n - over > 1100) { scr.remove(); scr = null; removeEventListener('resize', build); return; } requestAnimationFrame(frame); if (n - last < 40) return; var dt = Math.min(.2, (n - last) / 1000), i, j; last = n; shown += (f - shown) * Math.min(1, dt * 3.5);
+    x.drawImage(bg, 0, 0); for (i = 0; i < smoke.length; i++) for (j = 0; j < 13; j++) { var u = ((j / 13 + t * .045 + smoke[i][2] * .1) % 1), r = 2 + u * 12, a = smoke[i][0] + u * u * 40 + Math.sin(u * 8 + smoke[i][2] + t * .5) * 3, y = smoke[i][1] - u * H * .24; x.fillStyle = 'rgba(26,16,26,' + (.34 * (1 - u)).toFixed(3) + ')'; x.fillRect((a - r) | 0, (y - r * .6) | 0, r * 2 | 0, r * 1.2 | 0); x.fillRect((a - r * .6) | 0, (y - r) | 0, r * 1.2 | 0, r * 2 | 0); }
+    for (i = 0; i < fires.length; i++) { var q = fires[i], z = q[2], h = Math.floor(t * 9 + i * 2) % 3; x.fillStyle = 'rgba(255,130,50,' + (.1 + Math.sin(t * 11 + i) * .03).toFixed(3) + ')'; x.fillRect((q[0] - 13 * z) | 0, (q[1] - 13 * z) | 0, 26 * z | 0, 20 * z | 0); x.fillRect((q[0] - 8 * z) | 0, (q[1] - 18 * z) | 0, 16 * z | 0, 28 * z | 0); px(x, '#e0502a', [[q[0] - 5 * z, q[1] - (5 + h) * z, 10 * z, (6 + h) * z], [q[0] - 2 * z + h - 1, q[1] - (10 + h) * z, 4 * z, 6 * z]]); px(x, '#ff9c3a', [[q[0] - 3 * z, q[1] - (4 + h) * z, 6 * z, (5 + h) * z]]); px(x, '#ffe08a', [[q[0] - 1, q[1] - 3 * z, 2 * z + 1, 3 * z]]); }
+    if (Math.random() < .35 && fires.length) { var F = fires[Math.random() * fires.length | 0]; bits.push([F[0], F[1] - 6, 4 + Math.random() * 12, -9 - Math.random() * 14, 0]); } for (i = bits.length - 1; i >= 0; i--) { var b = bits[i]; b[4] += dt; b[0] += (b[2] + Math.sin(t * 3 + i) * 6) * dt; b[1] += b[3] * dt; if (b[4] > 4) bits.splice(i, 1); else px(x, b[4] < 2 ? '#ffb24a' : '#c8583a', [[b[0], b[1], 1, 1]]); }
+    for (i = 0; i < 5; i++) { var bx = ((t * 7 + i * 23) % (W + 60)) - 30, by = H * .24 + Math.sin(t + i * 2) * 3 + i * 5, wg = Math.sin(t * 8 + i) > 0 ? 0 : 1; px(x, '#1a1020', [[bx, by, 1, 1], [bx - 2, by - 1 + wg, 2, 1], [bx + 1, by - 1 + wg, 2, 1]]); }
+    var Y = build.at[0], go = 26 + (W - 52) * shown, mv = halt ? 0 : t; body(go - 34 - Math.sin(t * .7) * 3, Y - 3, mv + 1, 0); body(go - 50 + Math.sin(t * .5) * 3, Y + 3, mv * .9 + 2, 0); body(go, Y, mv, 1);
+    x.fillStyle = 'rgba(224,140,90,.05)'; for (i = 0; i < 4; i++) { var fw = W * .6, fa = ((i * 71 + t * (4 + i * 1.6)) % (W + fw)) - fw; x.fillRect(fa | 0, (Y - 26 + i * 9) | 0, fw | 0, 6); }
+    // the heartbeat: bright as far as the game has come
+    var EW = ec.width, EH = ec.height, q = devicePixelRatio || 1, wave = function (u) { u = (u * 5) % 1; var h = function (c, s, k) { var z = (u - c) / s; return k * Math.exp(-z * z); }; return h(.24, .035, .14) + h(.41, .012, -.16) + h(.45, .016, .95) + h(.49, .014, -.42) + h(.68, .05, .2); }; e.clearRect(0, 0, EW, EH); var line = function (a, b, col, w) { e.strokeStyle = col; e.lineWidth = w * q; e.lineJoin = 'round'; e.beginPath(); for (var p = a; p <= b; p += q) e.lineTo(p, EH * .62 - wave(p / EW) * EH * .52); e.stroke(); }; var at = Math.max(4 * q, EW * shown); line(0, EW, 'rgba(255,255,255,.18)', 1.5); line(0, at, 'rgba(255,70,70,.28)', 6); line(0, at, halt ? '#8a93a8' : '#ff5a50', 2.4); var pu = 1 + Math.max(0, Math.sin(t * 6.5)) * .5; e.fillStyle = '#fff'; e.beginPath(); e.arc(Math.min(EW - 4 * q, at), EH * .62 - wave(at / EW) * EH * .52, 3.2 * q * pu, 0, 7); e.fill();
+  }
+  build(); addEventListener('resize', build); frame();
+})();
+</script>
   <!-- Title -->
   <div id="title" class="screen">
     <div class="title-bg"></div>
     <div class="title-wrap">
       <div class="logo"><span class="l1" style="font-size:clamp(32px,7.4vw,58px);letter-spacing:1px;white-space:nowrap">BURY ME LATER</span><span class="l2" style="font-size:clamp(12px,3.1vw,18px);letter-spacing:4px;margin-top:9px">A ZOMBIE SURVIVAL STORY</span></div>
       <p class="tag">Survive. Build. Belong.</p>
-      <div id="titleButtons" class="title-buttons"><div id="ldBox" style="width:100%;text-align:center;color:#fff;font:600 16px system-ui,sans-serif;text-shadow:0 1px 2px #000"><div id="ldT">Loading the game…</div><div style="height:14px;margin:.6em 0;border:2px solid #fff;border-radius:9px;background:#0008;overflow:hidden"><div id="ldB" style="height:100%;width:2%;background:#ffb02e;transition:width .4s"></div></div><div id="ldS" style="font-size:13px;font-weight:400">The first time takes a while (about 16 MB). After that it opens from this device.</div></div>
-<script>
-(function () {
-  var total = 22907332, err = '', t0 = Date.now(), $ = function (i) { return document.getElementById(i); };
-  window.addEventListener('error', function (e) { if (e.message && !err) err = String(e.message).slice(0, 160); });
-  window.addEventListener('load', function () { if (window.DZ_END) return; var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#1b2450;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;font:600 18px system-ui,sans-serif'; d.innerHTML = '<div>The download stopped early</div><div style="font-size:14px;font-weight:400">Check your connection, then try again. Your saves are safe.</div><button class="btn primary">Try again</button>'; d.querySelector('button').onclick = function () { location.reload(); }; document.body.appendChild(d); });
-  function stop(a, b) { clearInterval(tm); $('ldT').textContent = a; $('ldS').textContent = b; var k = document.createElement('button'); k.className = 'btn primary'; k.textContent = 'Try again'; k.style.marginTop = '.6em'; k.onclick = function () { location.reload(); }; $('ldBox').appendChild(k); }
-  var tm = setInterval(function () {
-    if (!$('ldBox')) return clearInterval(tm);
-    var n = 0, s = document.scripts; for (var i = 0; i < s.length; i++) for (var c = s[i].firstChild; c; c = c.nextSibling) n += c.length || 0;
-    var f = Math.min(1, n / total), done = document.readyState === 'complete';
-    $('ldB').style.width = Math.max(2, Math.round(f * 100)) + '%'; $('ldT').textContent = f < .97 ? 'Loading the game… ' + Math.round(f * 100) + '%' : 'Starting…';
-    if (done && !window.DZ_END) stop('The download stopped early', 'Check your connection, then try again.');
-    else if (done) { if (!window.ldD) window.ldD = Date.now(); if (Date.now() - window.ldD > 30000) stop('The game could not start', err || 'Close other apps and tabs, then try again.'); }
-  }, 400);
-})();
-</script></div>
+      <div id="titleButtons" class="title-buttons"><div id="ldBox" hidden></div></div>
       <p class="foot">Best in landscape on phones · Progress saves in this browser · v1.0</p>
     </div>
   </div>
@@ -13345,7 +13397,7 @@ DZ.DLC.register({
 // Transports: 'local' (two tabs on one device) and 'peer' (WebRTC through PeerJS, which is packed inside the game).
 (function () {
   const U = DZ.U, E = DZ.E, W = DZ.World;
-  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = '556399bd';
+  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = '778195d7';
   const N = { connected: false, isHost: false, isGuest: false, joined: false, remotes: {}, npcs: [], transport: null, _status: 'Not connected', code: null, ver: VER, id: myId };
   const now = () => performance.now() / 1000;
   N.status = () => N._status;
