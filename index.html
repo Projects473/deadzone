@@ -446,7 +446,7 @@ body.gfxpx #promptBtn { border: 2px solid #3a2808; box-shadow: inset 0 -3px 0 rg
   <div id="ldScr" role="status"><canvas id="ldC"></canvas><div id="ldLogo"><b>BURY ME LATER</b><i>A ZOMBIE SURVIVAL STORY</i></div><div id="ldLow"><canvas id="ldE"></canvas><div id="ldT">Loading… 0%</div><div id="ldS">The first time takes a while (about 16 MB). After that it opens from this device.</div></div></div>
 <script>
 (function () {
-  var total = 25013715, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
+  var total = 25013712, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
   window.addEventListener('error', function (e) { if (e.message && !err) err = String(e.message).slice(0, 160); });
   function stop(a, b) { if (halt) return; halt = 1; clearInterval(tm); $('ldT').textContent = a; $('ldS').textContent = b; var k = document.createElement('button'); k.className = 'btn primary'; k.textContent = 'Try again'; k.style.marginTop = '.6em'; k.onclick = function () { location.reload(); }; $('ldLow').appendChild(k); }
   window.addEventListener('load', function () { if (!window.DZ_END) stop('The download stopped early', 'Check your connection, then try again. Your saves are safe.'); });
@@ -13397,7 +13397,7 @@ DZ.DLC.register({
 // Transports: 'local' (two tabs on one device) and 'peer' (WebRTC through PeerJS, which is packed inside the game).
 (function () {
   const U = DZ.U, E = DZ.E, W = DZ.World;
-  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = 'ba1e222e';
+  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = 'ab23e52d';
   const N = { connected: false, isHost: false, isGuest: false, joined: false, remotes: {}, npcs: [], transport: null, _status: 'Not connected', code: null, ver: VER, id: myId };
   const now = () => performance.now() / 1000;
   N.status = () => N._status;
@@ -15545,7 +15545,7 @@ DZ.DLC.register({
     const card = (f) => {
       const A = ALL[f], x = fs(f), [lab, cls] = T.stance(f), war = T.atWar(f), ally = T.allied(f), near = T.inPerson(f), isNew = !!F[f], home = isNew && W.site(F[f].home);
       const foes = IDS.filter((o) => o !== f && T.rel(f, o) <= WAR), pals = IDS.filter((o) => o !== f && T.rel(f, o) >= 40); const b = [];
-      const btn = (act, label, cost, dis) => b.push(`<button class="btn sm" data-act="${act}" data-f="${f}" ${dis ? 'disabled' : ''}>${label}${cost ? `<small>${cost}</small>` : ''}</button>`);
+      const btn = (act, label, cost, dis) => b.push(`<button class="btn sm" data-fa="${act}" data-f="${f}" ${dis ? 'disabled' : ''}>${label}${cost ? `<small>${cost}</small>` : ''}</button>`);
       if (!G0) {
         if (war && f !== 'vulture') btn('peace', '🕊️ Make peace', B.costStr(T.peaceCost));
         if (!war || f === 'vulture') {
@@ -15570,8 +15570,8 @@ DZ.DLC.register({
       <div class="panel"><h3>📰 News</h3><p class="small dim">${t.news.map(esc).join('<br>') || 'Quiet so far.'}</p></div></div></div>`;
     const again = () => { const m = document.getElementById('menu'); if (m && !m.classList.contains('hidden')) DZ.UI.renderMenu(); };
     body.querySelectorAll('[data-truce]').forEach((b) => (b.onclick = () => { T.truce(...b.dataset.truce.split('|')); again(); }));
-    body.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => {
-      const f = b.dataset.f, a = b.dataset.act;
+    body.querySelectorAll('[data-fa]').forEach((b) => (b.onclick = () => {
+      const f = b.dataset.f, a = b.dataset.fa;
       if (a === 'war') return DZ.UI.confirm(`Declare war on the ${ALL[f].name}? They will attack you on sight and raid Haven.`, () => { T.declareWar(f); DZ.UI.openMenu('factions'); }, () => DZ.UI.openMenu('factions'));
       if (a === 'unally') return DZ.UI.confirm(`End the alliance with the ${ALL[f].name}?`, () => { T.breakAlly(f); DZ.UI.openMenu('factions'); }, () => DZ.UI.openMenu('factions'));
       if (a === 'peace') T.makePeace(f); else if (a === 'ally') T.ally(f); else if (a === 'route') T.openRoute(f); else if (a === 'call') return T.callBackup(f); else if (a.startsWith('gift:')) T.gift(f, a.slice(5));
