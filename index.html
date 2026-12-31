@@ -446,7 +446,7 @@ body.gfxpx #promptBtn { border: 2px solid #3a2808; box-shadow: inset 0 -3px 0 rg
   <div id="ldScr" role="status"><canvas id="ldC"></canvas><div id="ldLogo"><b>BURY ME LATER</b><i>A ZOMBIE SURVIVAL STORY</i></div><div id="ldLow"><canvas id="ldE"></canvas><div id="ldT">Loading… 0%</div><div id="ldS">The first time takes a while (about 16 MB). After that it opens from this device.</div></div></div>
 <script>
 (function () {
-  var total = 25288922, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
+  var total = 25289783, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
   window.addEventListener('error', function (e) { if (e.message && !err) err = String(e.message).slice(0, 160); });
   function stop(a, b) { if (halt) return; halt = 1; clearInterval(tm); $('ldT').textContent = a; $('ldS').textContent = b; var k = document.createElement('button'); k.className = 'btn primary'; k.textContent = 'Try again'; k.style.marginTop = '.6em'; k.onclick = function () { location.reload(); }; $('ldLow').appendChild(k); }
   window.addEventListener('load', function () { if (!window.DZ_END) stop('The download stopped early', 'Check your connection, then try again. Your saves are safe.'); });
@@ -5631,7 +5631,7 @@ DZ.DLC.register({
       if (hair === 'curly9') for (let y = top + 1; y <= top + 9; y++) { let xs = []; for (let x = 0; x < W; x++) if (head(x, y)) xs.push(x); if (xs.length) { if (d !== 2) add(xs[0] - 1, y, R.hair, 2); if (d !== 1) add(xs[xs.length - 1] + 1, y, R.hair, 2); } }
     }
     al9 = 252; const HRE = /^(long|wavy|bob|dreads|braids)$/.test(look.hair), ov = (x, y, rp, s) => { if (x < 0 || y < 0 || x >= W || y >= H || isEye(x, y)) return; set(x, y, rp, s); added.push([x, y]); }, isHr = (x, y) => out[idx(x, y) + 3] === 253, inn = (x, y) => sk(x, y) < 0 && !isEye(x, y) && y > top && y <= top + 12 && x > 0 && x < W - 1 && src[idx(x, y) + 3] && src[idx(x - 1, y) + 3] && src[idx(x + 1, y) + 3] && src[idx(x, y - 1) + 3];
-    { const BR = HI ? { beanie: 5, pompom: 5, visor: 4, bucket: 5, brim: 4 }[HI.kind] : { cap: 4, beanie: 5, helmet: 6, beret: 3, peak: 4 }[look.hat]; if (BR) { for (let y = 0; y <= top + BR; y++) for (let x = 0; x < W; x++) if (isHr(x, y) && sk(x, y) < 0) { const i = idx(x, y); for (let k = 0; k < 4; k++) out[i + k] = src[i + k]; } for (let e = 1; e < 4; e++) for (let x = 0; x < W; x++) if (isHr(x, top + BR + e) && Math.abs(x - OG.mc) > OG.half + e - 0.5 && !src[idx(x, top + BR + e) + 3]) out[idx(x, top + BR + e) + 3] = 0; for (let k = added.length - 1; k >= 0; k--) if (!out[idx(added[k][0], added[k][1]) + 3]) added.splice(k, 1); } }
+    { const BR = HI ? { beanie: 5, pompom: 5, visor: 4, bucket: 5, brim: 4 }[HI.kind] : { cap: 4, beanie: 5, helmet: 6, beret: 3, peak: 4 }[look.hat]; if (BR) { for (let y = 0; y <= top + BR; y++) for (let x = 0; x < W; x++) if (isHr(x, y) && sk(x, y) < 0) { const i = idx(x, y); for (let k = 0; k < 4; k++) out[i + k] = src[i + k]; } for (let e = 1; e < 4; e++) for (let x = 0; x < W; x++) if (isHr(x, top + BR + e) && Math.abs(x - OG.mc) > OG.half + e - 0.5 && !src[idx(x, top + BR + e) + 3]) out[idx(x, top + BR + e) + 3] = 0; if (/^(locfade|afro|curly)$/.test(look.hair)) for (let y = top + BR + 1; y < top + 14; y++) for (let x = 0; x < W; x++) if (isHr(x, y) && !src[idx(x, y) + 3] && Math.abs(x - OG.mc) > OG.half + (look.hair === 'locfade' || y > top + BR + 3 ? 0.4 : 1.4)) out[idx(x, y) + 3] = 0; for (let k = added.length - 1; k >= 0; k--) if (!out[idx(added[k][0], added[k][1]) + 3]) added.splice(k, 1); } }
     // 3) headwear: clothing-pack hats first, then the basic ones
     if (HI) {
       const k = HI.kind, c0 = hr[0], c1 = hr[1], c2 = hr[2];
@@ -13422,7 +13422,7 @@ DZ.DLC.register({
 // Transports: 'local' (two tabs on one device) and 'peer' (WebRTC through PeerJS, which is packed inside the game).
 (function () {
   const U = DZ.U, E = DZ.E, W = DZ.World;
-  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = '3d9dfb84';
+  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = 'd2f5d0c6';
   const N = { connected: false, isHost: false, isGuest: false, joined: false, remotes: {}, npcs: [], transport: null, _status: 'Not connected', code: null, ver: VER, id: myId };
   const now = () => performance.now() / 1000;
   N.status = () => N._status;
@@ -27847,12 +27847,16 @@ v: Two years. You’re the first person I’ve shown.
   // strands from back to front: { p: points, r: thickness, k: brightness, t: pattern }. x from the middle of the head, y from its top
   X.of = function (st, d, half) {
     const key = st + d + ':' + half; if (memo[key]) return memo[key]; const L = [], H = half + 0.5, fw = d === 2 ? 1 : -1, side = d === 1 || d === 2; const S = (p, r, k, t) => L.push({ p: side ? p.map((q) => [q[0] * fw, q[1]]) : p, r, k: k || 1, t: t || 0, i: L.length });
-    if (st === 'locfade') { // tall on top, flopping over the forehead, sides and back faded
-      if (d === 0) { for (let i = 0; i < 7; i++) { const x = (i - 3) * 1.55; S([[x * 0.75, 0.5], [x * 0.95, -2.6 + Math.abs(i - 3) * 0.42], [x * 1.14, -0.6], [x * 1.18, 2.2 + h(i, 1)]], 0.92, 0.82); }
-        for (const i of [0, 6, 1, 5, 2, 4, 3]) { const x = (i - 3) * 1.5, l = [3.6, 6.1, 4.4, 7, 5, 6.4, 4][i]; S([[x * 0.55 - 0.7, -1.7 + Math.abs(i - 3) * 0.3], [x * 0.85 - 0.1, -0.5], [x * 1.02 + 0.35, 2.2], [x * 1.05 + 0.75, l]], 0.88, 0.95 + h(i, 2) * 0.25); } }
-      else if (d === 3) { for (let i = 0; i < 7; i++) { const x = (i - 3) * 1.55; S([[x * 0.8, 0], [x, -2.5 + Math.abs(i - 3) * 0.42], [x * 1.15, 0], [x * 1.18, 3 + h(i, 1)]], 0.95, 0.82); } for (const i of [0, 6, 1, 5, 2, 4, 3]) { const x = (i - 3) * 1.5; S([[x * 0.6, -1.7 + Math.abs(i - 3) * 0.3], [x * 0.92, 1], [x * 1.04, 3], [x * 1.04 + (h(i, 4) - 0.5) * 0.8, 4.6 + h(i, 3) * 1.9]], 0.9, 0.94 + h(i, 2) * 0.25); } }
-      else { for (let i = 0; i < 7; i++) { const x = -4.6 + i * 1.5; S([[x + 0.6, 0.6], [x + 0.3, -2.3 + Math.abs(i - 3) * 0.35], [x - 0.5 + i * 0.22, 0], [x - 0.8 + i * 0.3, 2.6 + h(i, 1)]], 0.95, 0.82); }
-        for (let i = 0; i < 7; i++) { const x = -4.4 + i * 1.45, f = i / 6; S([[x - 0.3, -1.5 + Math.abs(i - 3) * 0.25], [x + f * 0.9, -0.4], [x + f * 1.7 - 0.3, 1.9], [x + f * 2 - 0.5, 3.5 + f * 2 + h(i, 5) * 1.2]], 0.88, 0.94 + h(i, 2) * 0.25); } } }
+    if (st === 'locfade') { // parted high on one side: up from the part, over the top and down across the other temple. The part side is short and faded
+      const J = (i, k) => h(i, k) - 0.5;
+      if (d === 0 || d === 3) { const m = d === 0 ? 1 : -1, P = (p, r, k) => S(p.map((q) => [q[0] * m, q[1]]), r, k), low = d === 0 ? 0 : 0.6;
+        for (let i = 0; i < 3; i++) P([[-3.4 + i * 0.5, -0.8], [-4.7 + i * 0.75, -0.5 - i * 0.5], [-5.3 + i * 0.95, 1.1 - i * 0.2], [-5.2 + i * 1.05, 2.5 + low + J(i, 1) * 0.8]], 0.85, 0.86);
+        for (let n = 0; n < 2; n++) for (let i = n ? 5 : 6; i >= 0; i--) { const t = i / (n ? 5 : 6), o = n ? 0 : 0.5, e = n ? [-0.9, 1.5, -0.3, 1.7, -0.6, 0.9][i] : 0; P([[-3.3 + t * 2.4 + o, -0.9 - t * 0.5], [-2.3 + t * 5.4 + o, -2.7 + (t - 0.3) * (t - 0.3) * 3.4 + n * 0.5], [-1.7 + t * 7.6 + o * 0.6, 0.5 + t * 1.3 + n * 0.3], [-1.6 + t * 8 + J(i, 6) * 0.9, (n ? 3.6 : 2.6) + t * (n ? 3.6 : 3.4) + e + low]], n ? 0.95 : 0.9, n ? 0.95 + h(i, 2) * 0.26 : 0.82); } }
+      else if (d === 1) { // the side they fall on
+        for (let n = 0; n < 2; n++) for (let i = 0; i < 8; i++) { const t = i / 7, x = -5 + t * 9.2 + (n ? 0 : 0.6); S([[x * 0.72, -1.9 + Math.abs(t - 0.5) * 1.5 + n * 0.5], [x * 0.98, 0.2 + n * 0.3], [x * 1.06, 3.2], [x * 1.05 + 0.2 + J(i, 6) * 0.6, (n ? 5.4 : 4.6) + Math.sin(t * 3.1) * 1.3 - t * 0.7 + (n ? [-0.6, 1.4, 0, 1.6, -0.5, 1.2, -0.7, 0.7][i] : 0)]], n ? 0.86 : 0.93, n ? 0.95 + h(i, 2) * 0.26 : 0.82); } }
+      else { // the faded side: the tops lean away, and the ends show past the forehead
+        for (let i = 0; i < 3; i++) S([[2 + i * 0.6, -1.4], [4 + i * 0.55, -0.9], [5 + i * 0.5, 1.6], [5.1 + i * 0.5, 4.6 + i * 0.7]], 0.85, 0.84);
+        for (let n = 0; n < 2; n++) for (let i = 0; i < 7; i++) { const t = i / 6, x = -4.5 + t * 8.6 + (n ? 0 : 0.6); S([[x * 0.95 - 0.1, 2.5 + n * 0.5 + J(i, 1) * 1.4], [x * 0.98 + 0.1, -0.6 + n * 0.4], [x * 0.86 + 0.35, -2.4 + Math.abs(t - 0.5) * 1.9 + n * 0.6]], n ? 0.86 : 0.93, n ? 0.95 + h(i, 2) * 0.26 : 0.82); } } }
     if (st === 'dreads') { // to the shoulders, parted in the middle
       if (d === 0) { for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) S([[s * (1.2 + i * 0.9), -0.9 + i * 0.25], [s * (H - 0.6 + i * 0.75), 2 + i * 0.4], [s * (H + 0.1 + i * 0.85), 8], [s * (H - 0.1 + i * 0.75), [15.6, 14.4, 16.2, 12.6][i] + (s > 0 ? 0.7 : 0)]], 0.85, 0.8 + (3 - i) * 0.09);
           for (let i = 0; i < 4; i++) S([[s * 0.35, -1 + i * 0.75], [s * (H * 0.5), -0.5 + i * 0.95], [s * (H - 0.4), 2.2 + i * 1.15], [s * (H + 0.35), 6 + i * 1.7], [s * (H + 0.3 - i * 0.2), [11.6, 13.2, 12.4, 13.8][i] + (s > 0 ? 0.6 : 0)]], 0.8, 0.95 + h(i + s, 2) * 0.25); } }
