@@ -446,7 +446,7 @@ body.gfxpx #promptBtn { border: 2px solid #3a2808; box-shadow: inset 0 -3px 0 rg
   <div id="ldScr" role="status"><canvas id="ldC"></canvas><div id="ldLogo"><b>BURY ME LATER</b><i>A ZOMBIE SURVIVAL STORY</i></div><div id="ldLow"><canvas id="ldE"></canvas><div id="ldT">Loading… 0%</div><div id="ldS">The first time takes a while (about 16 MB). After that it opens from this device.</div></div></div>
 <script>
 (function () {
-  var total = 25289783, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
+  var total = 25376380, err = '', $ = function (i) { return document.getElementById(i); }, scr = $('ldScr'), f = 0, shown = 0, over = 0, halt = 0, t0 = Date.now();
   window.addEventListener('error', function (e) { if (e.message && !err) err = String(e.message).slice(0, 160); });
   function stop(a, b) { if (halt) return; halt = 1; clearInterval(tm); $('ldT').textContent = a; $('ldS').textContent = b; var k = document.createElement('button'); k.className = 'btn primary'; k.textContent = 'Try again'; k.style.marginTop = '.6em'; k.onclick = function () { location.reload(); }; $('ldLow').appendChild(k); }
   window.addEventListener('load', function () { if (!window.DZ_END) stop('The download stopped early', 'Check your connection, then try again. Your saves are safe.'); });
@@ -13422,7 +13422,7 @@ DZ.DLC.register({
 // Transports: 'local' (two tabs on one device) and 'peer' (WebRTC through PeerJS, which is packed inside the game).
 (function () {
   const U = DZ.U, E = DZ.E, W = DZ.World;
-  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = 'd2f5d0c6';
+  const myId = 'p' + Math.random().toString(36).slice(2, 9), VER = '2439a0e6';
   const N = { connected: false, isHost: false, isGuest: false, joined: false, remotes: {}, npcs: [], transport: null, _status: 'Not connected', code: null, ver: VER, id: myId };
   const now = () => performance.now() / 1000;
   N.status = () => N._status;
@@ -13849,7 +13849,7 @@ DZ.DLC.register({
       if (c.traits.length < 2) return UI.toast('Pick 2 traits', 'warn');
       clearInterval(UI._spin);
       const seed = parseInt(String(c.seed).replace(/\D/g, ''), 10) || 0;
-      G().newGame({ seed: seed || undefined, diff: c.diff, permadeath: c.permadeath, person: { name: (c.name || 'Survivor').trim().slice(0, 22), app: c.app, background: c.background, traits: c.traits.slice(), kit: c.kit } });
+      DZ.Pro.start({ seed: seed || undefined, diff: c.diff, permadeath: c.permadeath, person: { name: (c.name || 'Survivor').trim().slice(0, 22), app: c.app, background: c.background, traits: c.traits.slice(), kit: c.kit } });
     };
   };
 
@@ -13880,7 +13880,7 @@ DZ.DLC.register({
     const n = p.needs;
     hs('#needs').h = [['🍗', n.hunger], ['⚡', n.energy], ['💬', n.social], ['🎮', n.fun]].map(([i, v]) => `<div class="need" title="${i}"><i>${i}</i><div class="mini"><div style="width:${v}%;background:${needCol(v)}"></div></div></div>`).join('') + `<div class="need mood" title="Mood">${E.mood(p) > 65 ? '😀' : E.mood(p) > 35 ? '😐' : '😟'}</div>`;
     const night = g.isNight(); const zone = W.zoneAt(p.x, p.y);
-    hs('#clock').h = `${night ? '🌙' : ''}${DZ.Weather.SEASONS[DZ.Weather.season()].icon}${night && DZ.Weather.type() === 'clear' ? '' : DZ.Weather.TYPES[DZ.Weather.type()].icon} Day ${S.day} · ${U.clockStr(S.time)}${zone === W.Z.DZ ? ' · <span class="red">DARK ZONE</span>' : zone === W.Z.BASE ? ' · <span class="gold">HAVEN</span>' : zone === W.Z.ENCLAVE ? ' · <span class="green">ENCLAVE</span>' : zone >= W.Z.TOWN && DZ.Towns.place() ? ` · <span class="${DZ.Towns.place().bad ? 'red' : 'green'}">${DZ.Towns.place().name.toUpperCase()}</span>` : ''}`;
+    hs('#clock').h = `${night ? '🌙' : ''}${DZ.Weather.SEASONS[DZ.Weather.season()].icon}${night && DZ.Weather.type() === 'clear' ? '' : DZ.Weather.TYPES[DZ.Weather.type()].icon} ${DZ.Pro && DZ.Pro.on() ? DZ.Pro.day() : 'Day ' + S.day} · ${U.clockStr(S.time)}${zone === W.Z.DZ ? ' · <span class="red">DARK ZONE</span>' : zone === W.Z.BASE ? ' · <span class="gold">HAVEN</span>' : zone === W.Z.ENCLAVE ? ' · <span class="green">ENCLAVE</span>' : zone >= W.Z.TOWN && DZ.Towns.place() ? ` · <span class="${DZ.Towns.place().bad ? 'red' : 'green'}">${DZ.Towns.place().name.toUpperCase()}</span>` : ''}`;
     const carry = E.carryCount(p);
     hs('#resBar').h = `${D.RES.map((r) => `<span>${D.RES_ICON[r]}${S.res[r]}</span>`).join('')}<span>⭐${S.influence}</span><span title="Rucksack">🎒${carry}/${st.cap}</span>${p.contaminated.length ? `<span class="red">☣️${p.contaminated.length}</span>` : ''}`;
     const w = p.gear[p.wslot];
@@ -16989,7 +16989,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   // ---------- walking distance, not straight lines. A field holds the steps from one tile to everywhere within reach
   const cache = new Map(); X.field = function (px, py, max) {
     const N = W.w; let x = Math.floor(px / TS), y = Math.floor(py / TS); if (!W.walkT(x, y)) { const n = W.nearestWalk(x, y); if (!n) return null; x = n.x; y = n.y; } const k0 = y * N + x, id = k0 + ':' + (max || 0); let f = cache.get(id); if (f) { cache.delete(id); cache.set(id, f); return f; }
-    const mb = !max && DZ.Mob && DZ.Mob.blk, blk = mb && !mb[k0] ? mb : null, d = new Uint16Array(N * W.h).fill(65535), q = new Int32Array(N * W.h); let n = 1; q[0] = k0; d[k0] = 0; for (let i = 0; i < n; i++) { const k = q[i], v = d[k] + 1; if (max && v > max) break; for (const o of [1, -1, N, -N]) { const u = k + o; if (u < 0 || u >= d.length || d[u] <= v || !W.isWalkTile(W.tiles[u]) || (blk && blk[u])) continue; d[u] = v; q[n++] = u; } } if (blk) for (let i = 0; i < n; i++) { const k = q[i], v = d[k] + 1; for (const o of [1, -1, N, -N]) { const u = k + o; if (u < 0 || u >= d.length || d[u] !== 65535 || !W.isWalkTile(W.tiles[u])) continue; d[u] = v; q[n++] = u; } } f = { d, q, n, k0 }; cache.set(id, f); while (cache.size > DZ.Eco.maps) cache.delete(cache.keys().next().value); return f;
+    const mb = DZ.Port && DZ.Port.on() ? W.fmask : !max && DZ.Mob && DZ.Mob.blk, blk = mb && !mb[k0] ? mb : null, d = new Uint16Array(N * W.h).fill(65535), q = new Int32Array(N * W.h); let n = 1; q[0] = k0; d[k0] = 0; for (let i = 0; i < n; i++) { const k = q[i], v = d[k] + 1; if (max && v > max) break; for (const o of [1, -1, N, -N]) { const u = k + o; if (u < 0 || u >= d.length || d[u] <= v || !W.isWalkTile(W.tiles[u]) || (blk && blk[u])) continue; d[u] = v; q[n++] = u; } } if (blk) for (let i = 0; i < n; i++) { const k = q[i], v = d[k] + 1; for (const o of [1, -1, N, -N]) { const u = k + o; if (u < 0 || u >= d.length || d[u] !== 65535 || !W.isWalkTile(W.tiles[u])) continue; d[u] = v; q[n++] = u; } } f = { d, q, n, k0 }; cache.set(id, f); while (cache.size > DZ.Eco.maps) cache.delete(cache.keys().next().value); return f;
   };
   X.clearFields = () => cache.clear();
   X.steps = (f, px, py) => { if (!f) return 65535; return f.d[Math.floor(py / TS) * W.w + Math.floor(px / TS)]; };
@@ -19515,9 +19515,10 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
     // health first
     if (G.t > wait) { if (p.plague) { const a = has(['antiviral']); if (a) { wait = G.t + 2; return G.useConsumable(a); } } if (hurt() < 0.55 && has(['medkit', 'bandage', 'painkiller'])) { wait = G.t + 1.6; G.quickHeal(); } if (p.needs.hunger < 35) { const c = p.pack.find((i) => i.kind === 'cons' && (D.CONSUMABLES[i.id] || {}).hunger); if (c) { wait = G.t + 2; G.useConsumable(c); } } }
     const home = W.zoneAt(p.x, p.y) === W.Z.BASE, peace = DZ.Peace.on(), o9 = M.tracked() && M.cur(M.tracked()), def9 = !!o9 && o9.t === 'defend' && (!o9.at || U.dist2(p.x, p.y, o9.at.x, o9.at.y) < 960 * 960); let near = null, bd = 1e9, n = 0; if (!peace) for (const e of [...G.zombies, ...G.humans, ...DZ.Wild.list.filter((q) => q.angry > 0 && DZ.Wild.SP[q.sp] && DZ.Wild.SP[q.sp].dmg)]) { if (e.hp <= 0 || (e.kind === 'human' && !E.hostile(p, e))) continue; const d = U.dist(p.x, p.y, e.x, e.y); if (d > (def9 ? 14 : 8.5) * TS || !W.los(p.x, p.y, e.x, e.y)) continue; const mad = def9 || e.state === 'chase' || e.state === 'engage' || e.kind !== 'zombie' || e.target === p; if (!mad && d > 4.2 * TS) continue; if (d < 6 * TS) n++; if (d < bd) { bd = d; near = e; } }
-    if (hurt() < (p.plague ? 0.2 : p.injured ? 0.5 : 0.32) && !has(['medkit', 'bandage']) && G.t > rested) heal = true; if (hurt() > 0.8 || G.t < rested) heal = false; const weak = heal; if (weak && near && !home && !DZ.Floors.cur()) { away = { x: W.base.spawn.x, y: W.base.spawn.y, r: 40 }; run = true; G.searching = null; X.why = 'Hurt. Running home'; return; } away = null;
+    if (hurt() < (p.plague ? 0.2 : p.injured ? 0.5 : 0.32) && !has(['medkit', 'bandage']) && G.t > rested) heal = true; if (hurt() > 0.8 || G.t < rested) heal = false; const weak = heal; if (weak && near && !home && !DZ.Floors.cur() && !(DZ.Pro && DZ.Pro.on())) { away = { x: W.base.spawn.x, y: W.base.spawn.y, r: 40 }; run = true; G.searching = null; X.why = 'Hurt. Running home'; return; } away = null;
     if (near) { if (bd < 4 * TS) G.searching = null; if (!G.searching) { engage(near, false, n < 2 && near.kind === 'zombie' && (near.type === 'walker' || p.ammo < 40) && !near.boss && hurt() > 0.55 && bd < 3.5 * TS); X.why = `Fighting${n > 1 ? ` ${n} of them` : ''}`; } return; } if (G.searching) return;
     const w = p.gear[p.wslot]; if (p.wslot === 'melee' && !DZ.Radio.mel(p) && DZ.Choice.gun(p)) p.wslot = DZ.Choice.gun(p); else if (w && w.mag && w.ammoIn < w.mag * 0.5 && p.ammo > 0 && !(p.reloadT > 0) && G.t > act) { act = G.t + 1; I.press('reload'); }
+    if (DZ.Pro && DZ.Pro.on()) { const m9 = M.tracked(), o8 = m9 && M.cur(m9), w9 = m9 && M.waypoint(m9); if (!w9) { goal = null; X.why = 'Waiting'; return; } if (o8.t === 'defend') return quest(m9); return go(w9, m9.title, 30); }
     if (p.plague && DZ.Dark.cure && B.canAfford(DZ.Dark.cure.cost)) { if (homey('Infected. Going home for an antidote', 'infirmary', 50)) { B.pay(DZ.Dark.cure.cost); DZ.Dark.cure.give(S(), p); } return; }
     if (weak && !DZ.Floors.cur()) { run = true; if (homey('Hurt. Going home to rest', 'beds', 60) && G.t > act) { act = G.t + 6; if (++rests > 2) { rests = 0; heal = false; rested = G.t + 90; } G.rest(); } return; } rests = 0;
     // things lying about
@@ -22063,7 +22064,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   const begin = function () {
     const q = plan(); if (!q) return; S().journey = Object.assign({ on: 1, step: 0, pid: G.player.id, pal: null, left: CREW.map((c) => c.id) }, q); const p = G.player; S().missions = S().missions.filter((m) => m.tid !== 'tutorial'); S().tracked = null; p.x = q.x + 20; p.y = q.y + 50; p.step = null; G.cam.x = p.x; G.cam.y = p.y; G.zombies = G.zombies.filter((z) => U.dist(z.x, z.y, q.x, q.y) > 24 * TS); tiles(); extras(); UI.toast(`Day 1 — ${esc(p.name)} wakes at a camp on Harbor Coast.`, 'gold'); DZ.Save.auto(true);
   };
-  const ng = G.newGame; G.newGame = function () { const r = ng.apply(G, arguments); try { begin(); } catch (e) { console.error(e); if (S()) S().journey = null; } return r; };
+  const ng = G.newGame; G.newGame = function () { const r = ng.apply(G, arguments); try { if (!(DZ.Pro && DZ.Pro.boot)) begin(); } catch (e) { console.error(e); if (S()) S().journey = null; } return r; }; X.begin = begin;
   // saving before a companion is picked must bring the choice back, so it hangs on the state and not on the moment
   let tip = null; const tt = UI.tutorialTip; UI.tutorialTip = function () { if (on() && !J().pal) { tip = arguments; return; } return tt.apply(UI, arguments); };
   X.choose = function () {
@@ -22081,7 +22082,7 @@ window.DZ_OBJ = {"01/decals/puddle_01":[27,20],"01/decals/tire_marks_h":[32,14],
   let ck = 0, warn = 0, late = 0, aid = 0, find = 0; const wave = (x, y, l) => { for (const k of l) { const q = R.ring(x, y, 7, 12, (o) => !W.blocked(o.x, o.y, 13) && !W.buildingAt(o.x, o.y)); if (q) E.spawnZombie(k, q.x, q.y, { state: 'investigate', goal: { x, y } }); } }, gift = (x, y, it) => G.drops.push({ x, y, item: it, t: 900 }), cons = (id, n) => ({ uid: U.uid(), kind: 'cons', id, n });
   const finish = function (won) { const j = J(), p = pal(); j.on = 0; j.day = S().day; if (won && p) setTimeout(() => talk(p, by[p.perk].say[3]), 1500); setTimeout(() => { if (!S() || S().missions.some((m) => m.tid === 'tutorial')) return; const m = M.offer('tutorial', true); if (m) M.accept(m.uid); }, won ? 4500 : 500); };
   const step = function () {
-    const j = J(), me = G.player; if (!j || guest()) return; if (j.on && !j.pal) { if (me.id !== j.pid) return finish(); const m = document.querySelector('#modal'); if (m && m.classList.contains('hidden') && document.querySelector('#menu').classList.contains('hidden')) X.choose(); return; }
+    const j = J(), me = G.player; if (!j || j.pro || guest()) return; if (j.on && !j.pal) { if (me.id !== j.pid) return finish(); const m = document.querySelector('#modal'); if (m && m.classList.contains('hidden') && document.querySelector('#menu').classList.contains('hidden')) X.choose(); return; }
     if (j.left.length && U.dist(me.x, me.y, j.x, j.y) < 30 * TS) { if (G.humans.filter((h) => h.jr).length < j.left.length) extras(); }
     if (j.left.length && !j.on && S().day >= (j.day || 1) + 2) { const c = by[j.left[0]]; if (B.alive().length < B.cap()) { const p = B.recruit({ name: c.name, app: app(c), background: c.bg, kit: c.kit }); if (p) { p.perk = c.id; j.left.shift(); G.humans = G.humans.filter((h) => h.jr !== c.id); } } }
     // what each of them does for you, for as long as they walk with you
@@ -25127,7 +25128,7 @@ c: Soup’s at six.
   let tk = 0, lt = 0; const gu = G.update; G.update = function (dt) {
     const r = gu.apply(G, arguments), p = G.player; if (!p || !S() || !W.north || G.battle || G.paused) return r;
     for (let i = G.zombies.length - 1; i >= 0; i--) { const z = G.zombies[i]; if (up(z.y) || (W.zoneAt(z.x, z.y) === HAL && z.y < (SH - 2) * TS)) G.zombies.splice(i, 1); } if (X.on()) { for (let i = G.humans.length - 1; i >= 0; i--) { const h = G.humans[i]; if (up(h.y) && !h.helper && W.zoneAt(h.x, h.y) === HAL && E.hostile(h, p)) G.humans.splice(i, 1); } } // nothing dead on this side of the water, and no raider gets past the city gates
-    if (S().own && (W.buildings[S().own.b] || {}).north) S().own.heat = 0; if (p.alive && Math.abs(p.x - (MX + 0.5) * TS) < 5 * TS) { if (p.y < SW * TS && p.y > 0) X.cross(true); else if (p.y > (NY + 193 + 1.5) * TS) X.cross(false); }
+    if (S().own && (W.buildings[S().own.b] || {}).north) S().own.heat = 0; if (p.alive && Math.abs(p.x - (MX + 0.5) * TS) < 5 * TS) { if (p.y < SW * TS && p.y > 0) X.cross(true); else if (p.y > (NY + 193 + 1.5) * TS && p.y < H * TS) X.cross(false); }
     if ((lt -= dt) <= 0) { lt = 0.4; X.lock(); } X.guard(dt); if (X.on() && !guest() && p.alive && (amb -= dt) <= 0) { const road = S().missions.some((m) => m.tid === 'nc_road' && m.status === 'active' && m.idx === 0); amb = X.ambush() ? U.rand(road ? 50 : 200, road ? 80 : 380) : 25; } if ((tk -= dt) <= 0) { tk = 3; const s = nc(); if (!guest() && !s.intro && S().day >= 2 && !(DZ.Saga && DZ.Saga.busy && DZ.Saga.busy())) { s.intro = 1; if (M.offer('nc_north', true)) UI.toast('🌆 There are lights across the strait. See your missions: Lights in the North', 'blue'); } } return r; };
 
   // ================= things to do =================
@@ -27383,7 +27384,7 @@ v: Two years. You’re the first person I’ve shown.
     { id: 'jungle', n: 'The Tangle', i: '🌴', lv: 40, hp: 1.55, dm: 1.36, t: 4, look: 5, d: 'Rain, fog and things in the leaves', wx: ['rain', 'fog', 'rain', 'storm', 'cloudy', 'rain'], f: 'ironpine', town: ['Rootwater'], style: 'logs', A: ['Camp Orchid', '🔬', ['clinic', 'office'], ['warehouse', 'pharmacy', 'house']], B: ['Old Plantation', '🌾', ['house', 'store', 'house'], ['warehouse', 'house', 'house']], boss: ['The Green Temple', '🛕', 'The jungle took it back'], tr: 'The Vine Path' },
     { id: 'peaks', n: 'Whitefang Peaks', i: '🏔️', lv: 50, hp: 1.7, dm: 1.45, t: 4, look: 3, d: 'Snow, ice and no way out', wx: ['snow', 'clear', 'snow', 'blizzard', 'cloudy', 'snow'], f: 'ironpine', town: ['High Lantern'], style: 'logs', A: ['Frostline', '🎿', ['hotel', 'house'], ['store', 'bar', 'house']], B: ['Skyhook Station', '🛰️', ['office', 'police'], ['warehouse', 'gunstore', 'garage']], boss: ['The Crash Site', '✈️', 'The last plane out never made it'], tr: 'The Cold Climb' },
   ]); L[0].town = ['Coral Haven']; const by = (X.by = {}); L.forEach((l, i) => { l.k = i; l.cx = 54 + i * 108; by[l.id] = l; });
-  const up = (X.side = (y) => y >= (Y0 + 2) * TS), land = (X.land = (x, y) => (W.far && up(y) ? L[U.clamp(Math.floor(x / TS / 108), 0, 3)] : null)); X.here = () => (G.player ? land(G.player.x, G.player.y) : null); X.on = () => !!X.here(); const st = (X.st = () => S().far || (S().far = { v: {} })), at = (x, y) => ({ x: (x + 0.5) * TS, y: (y + 0.5) * TS });
+  const up = (X.side = (y) => y >= (Y0 + 2) * TS && y < H * TS), land = (X.land = (x, y) => (W.far && up(y) ? L[U.clamp(Math.floor(x / TS / 108), 0, 3)] : null)); X.here = () => (G.player ? land(G.player.x, G.player.y) : null); X.on = () => !!X.here(); const st = (X.st = () => S().far || (S().far = { v: {} })), at = (x, y) => ({ x: (x + 0.5) * TS, y: (y + 0.5) * TS });
 
   // Greg's rule: the Far Lands open once every mission of the main story is done, and stay open
   const main = () => { const l = DZ.Saga ? DZ.Saga.L : [], g = (S() && S().saga) || {}, d = g.did || {}; return [l.filter((c) => d[c.id]).length, l.length, g.full]; };
@@ -27980,6 +27981,564 @@ v: Two years. You’re the first person I’ve shown.
     return `<div class="panel" id="bsP"><h3>🏡 Your bases and outposts</h3>${mine.map((q, i) => { const b = ct(q), d = b ? Math.round(d2(q, G.player)) : 0; return `<div class="row between bs9"><span><b>${esc(q.name)}</b><br><small class="dim">${i ? 'Base' : 'Open now'} · ${d} m</small></span><button class="btn sm" data-bw="${q.b}">📍 Show the way</button></div>`; }).join('')}${out.map((i) => { const b = W.buildings[i]; if (!b) return ''; const w = !X.room() ? `You already have ${X.MAX} bases` : Own.why(b); return `<div class="row between bs9"><span><b>🏚️ ${esc(kind(b))}</b><br><small class="dim">${w ? esc(w) : `Outpost · ${Math.round(U.dist(b.cx, b.cy, G.player.x, G.player.y) / TS)} m`}</small></span><button class="btn sm ${w ? '' : 'primary'}" data-bt="${i}" ${w ? 'disabled' : ''}>🏡 Turn into a base</button></div>`; }).join('')}</div>`; };
   const tb = UI.tabBase; UI.tabBase = function (body) { const r = tb.apply(UI, arguments); if (guest() || !S()) return r; const h = panel(); if (!h) return r; const d = document.createElement('div'); d.innerHTML = h; const f = body.querySelector('.panel'); f ? f.after(d) : body.prepend(d); d.querySelectorAll('[data-bt]').forEach((e) => (e.onclick = () => X.turn(+e.dataset.bt))); d.querySelectorAll('[data-bw]').forEach((e) => (e.onclick = () => { const b = W.buildings[+e.dataset.bw], q = b && Own.dp(b, 2), o = X.all().find((z) => z.b === +e.dataset.bw); if (!q) return; S().wayp = { x: q.x, y: q.y, name: '🏡 ' + o.name }; UI.closeMenu(); UI.toast(`📍 The arrow leads to ${esc(o.name)}`, 'gold'); })); return r; };
   const css = document.createElement('style'); css.textContent = '.bs9{gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)}.bs9 span{min-width:0}.bs9 .btn{flex:none}'; document.head.appendChild(css);
+})();
+</script>
+  <script>
+// Bury Me Later — Port Calloway: the city where it starts. An ordinary working day first, and then not. It only exists while the opening is being played
+(function () {
+  const G = DZ.G, U = DZ.U, W = DZ.World, UI = DZ.UI, E = DZ.E, M = DZ.Missions, R = DZ.Region, F = DZ.Folk, C0 = DZ.City, MT = DZ.Metro, P = DZ.Props, FM = DZ.Farm, NO = DZ.North, T = W.T, TS = U.TILE, O = '#12161f'; const X = (DZ.Port = { want: 0 }); const S = () => G.state;
+  const px = (c, col, l) => { c.fillStyle = col; for (const r of l) c.fillRect(r[0], r[1], r[2], r[3]); }, el = (c, col, x, y, a, b) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); }, at = (x, y) => ({ x: (x + 0.5) * TS, y: (y + 0.5) * TS });
+  const CW = 104, CH = 72, TIDY = 9, AV = [33, 67], ST = [20, 42, 64], BR = 24, PAD = 16; let N = 0, Y0 = 0, CX = 0, CY = 0, H = 0;
+  X.on = () => !!(W.port && G.player && G.player.y >= Y0 * TS); X.in = (e) => !!(W.port && e && e.y >= Y0 * TS); X.p = (a, b) => at(CX + a, CY + b); X.chaos = () => (W.port ? W.port.chaos : 0);
+
+  // ================= building it =================
+  const LOOK = { home: ['SEABRIGHT', '#e8d8c0', '#e0905a', '#ffc870'], cup: ['MORNING CUP', '#e0d0b8', '#8a5a3a', '#ffcf8a'], lib: ['CALLOWAY LIBRARY', '#8a5a44', '#e0b878', '#ffe0a0'], mus: ['MARITIME MUSEUM', '#e6dcc8', '#5a8ab0', '#c8e8ff'], work: ['BAYLINE COURIERS', '#f2f4f6', '#e0603a', '#ffb080'], hill: ['HILLCREST', '#dfe8e4', '#58b89a', '#8affc8'], clin: ['ST BRENDANS CLINIC', '#eaf4f2', '#4fc0b0', '#ff5a6a'], din: ['PELICAN DINER', '#e8f0f4', '#ff8a8a', '#ff5a8a'], mkt: ['CORNER MARKET', '#f2ead8', '#e09a4a', '#ffb84a'], pol: ['CALLOWAY POLICE', '#3a465c', '#6a9ad0', '#9ad0ff'], bank: ['HARBOR BANK', '#1f3a4a', '#4ad0c0', '#6affdc'], orph: ['THE ORPHEUM', '#6a1a2a', '#e0a050', '#ffd070'], sch: ['CALLOWAY SCHOOL', '#b86a4a', '#e8dcc0', '#fff0c0'], gull: ['THE GULL HOTEL', '#3a2a4a', '#a06ad8', '#ff8ae0'], harb: ['HARBOR OFFICE', '#f6f0e4', '#4aa0b8', '#ffd060'] };
+  const PLAN = [['home', 'apartments', 3, 3, 13, 5], ['cup', 'cafe', 17, 3, 13, 2], ['lib', 'library', 37, 3, 13, 2], ['mus', 'library', 51, 3, 13, 3], ['work', 'garage', 71, 3, 13, 2], ['hill', 'apartments', 85, 3, 13, 6], ['clin', 'hospital', 3, 25, 27, 4], ['din', 'diner', 37, 25, 13, 2], ['mkt', 'store', 51, 25, 13, 2], ['pol', 'gunstore', 71, 25, 13, 3], ['bank', 'bank', 85, 25, 13, 4], ['orph', 'theatre', 3, 47, 13, 2], ['sch', 'school', 17, 47, 13, 3], ['gull', 'hotel', 71, 47, 13, 5], ['harb', 'bank', 85, 47, 13, 2]];
+  X.build = function () {
+    N = W.w; Y0 = W.h; CX = (N - CW) >> 1; CY = Y0 + PAD; H = CY + CH + 32; const n = N * H, h0 = Y0; for (const k of ['tiles', 'zone', 'reserved', 'ridge', 'lane', 'pmask', 'fmask']) if (W[k]) { const a = new Uint8Array(n); a.set(W[k].subarray(0, N * h0)); W[k] = a; } if (!W.fmask) W.fmask = new Uint8Array(n); if (!W.lane) W.lane = new Uint8Array(n); { const a = new Uint8Array(n).fill(255); if (W.area) a.set(W.area.subarray(0, N * h0)); W.area = a; } W.h = H; for (let k = N * h0; k < n; k++) W.tiles[k] = T.WATER;
+    const Q = (W.port = { chaos: 0, x: CX, y: CY, b: [], by: {}, deco: [], lamps: [], sp: [], props: [], cars: [], wreck: [], stalls: [], fires: [], blown: 0 }), r = U.rng(4477), area = W.areas.length; W.areas.push({ i: area, id: 'calloway', name: 'Port Calloway', icon: '⚓', kind: 'place', r: [CX, CY, CX + CW - 1, CY + CH - 1], hop: 9, note: 'Where you lived before' });
+    const rect = (a, b, w, h, f) => { for (let j = b; j < b + h; j++) for (let i = a; i < a + w; i++) f(i, j, (CY + j) * N + CX + i); }, set = (a, b, t) => { const k = (CY + b) * N + CX + a; W.tiles[k] = t; }, solid = (a, b, w, h) => rect(a, b, w || 1, h || 1, (i, j, k) => { W.fmask[k] = 1; });
+    const deco = (k, a, b, o) => { const [w, h] = FM.size(k); Q.deco.push([Object.assign({ k }, o), CX + a, CY + b]); if (FM.solid(k)) solid(a, b, w, h); };
+    rect(0, 0, CW, CH, (a, b, k) => { let h = 0, v = 0; for (const s of ST) if (Math.abs(b - s) <= 1 && a > 1 && a < CW - 2) h = b - s + 2; for (const s of AV) if (Math.abs(a - s) <= 1 && b > 1 && b < 66) v = a - s + 2; W.zone[k] = TIDY; W.area[k] = area; W.tiles[k] = h || v ? T.ROAD : T.FLOOR; W.lane[k] = h | (v << 2); });
+    // the one bridge out, and three piers
+    rect(CW - 2, 39, BR + 2, 7, (a, b, k) => { const o = Math.abs(b - 42); W.tiles[k] = o < 2 ? T.ROAD : T.FLOOR; W.lane[k] = o < 2 ? b - 42 + 2 : 0; W.zone[k] = TIDY; W.area[k] = area; }); for (const a of [20, 50, 84]) rect(a, CH, 3, 13, (i, j, k) => { W.tiles[k] = T.DOCK; W.zone[k] = TIDY; W.area[k] = area; }); rect(46, CH + 10, 11, 3, (i, j, k) => { W.tiles[k] = T.DOCK; W.zone[k] = TIDY; W.area[k] = area; });
+    for (const [id, type, a, b, w, fl] of PLAN) { const s = R.shop(CX + a, CY + b, w, 14, type, { city: type, fl }); s.city = type; s.port = id; s.north = 1; s.nlook = LOOK[id]; Q.b.push(s); Q.by[id] = s; }
+    { const all = W.buildings, fm = W.fmask, hid = DZ.Mer.hid; try { W.buildings = Q.b; MT.furnish(); } catch (e) { console.error('port rooms', e); } const f2 = W.fmask; W.buildings = all; W.fmask = fm; DZ.Mer.hid = hid; if (f2 && f2 !== fm) for (const b of Q.b) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (f2[y * N + x]) fm[y * N + x] = 1; for (const b of Q.b) for (const m of b.mf || []) if (/^(mayor|council|lift|holo)$/.test(m[0])) { const k = 'n' + m[0]; if (!MT.FU[k]) { MT.FU[k] = MT.FU[m[0]]; MT.SIZE[k] = MT.SIZE[m[0]]; } m[0] = k; } }
+    // Lantern Park, between the two avenues
+    rect(37, 47, 27, 14, (a, b, k) => { const i = a - 37, j = b - 47; W.tiles[k] = i === 13 || i === 14 || j === 7 ? T.FLOOR : T.GRASS; if (Math.hypot((i - 6.5) / 4.6, (j - 3) / 2.1) < 1) W.tiles[k] = T.WATER; }); for (const [i, j] of [[1, 0], [11, 0], [16, 0], [25, 0], [0, 6], [1, 12], [6, 13], [11, 12], [16, 13], [21, 12], [26, 9], [26, 4]]) set(37 + i, 47 + j, T.TREE);
+    ['rose', 'tulip', 'sun', 'lav'].forEach((f, i) => { for (let j = 0; j < 4; j++) { deco('flower', 37 + 17 + j, 47 + 2 + i, { f }); if (i < 2) deco('flower', 37 + 3 + j, 47 + 9 + i, { f }); } }); deco('gaz', 37 + 22, 47 + 1); deco('ybench', 37 + 10, 47 + 8); deco('ybench', 37 + 16, 47 + 8); deco('ybench', 37 + 2, 47 + 6); deco('swing', 37 + 20, 47 + 9); deco('picnic', 37 + 7, 47 + 10);
+    // the waterfront
+    for (let a = 6; a < CW - 5; a += 6) if (![20, 50, 84].some((d) => Math.abs(d + 1 - a) < 4)) { if (((a / 6) | 0) % 3) deco('ybench', a, 69); else deco('flower', a, 69, { f: ['rose', 'lav', 'sun'][((a / 6) | 0) % 3] }); } for (const [a, b] of [[1, 8], [1, 30], [1, 52], [101, 8], [101, 30], [101, 52], [1, 14], [101, 14], [1, 58], [101, 58]]) set(a, b, T.TREE);
+    const doorNear = (a, b) => Q.b.some((s) => s.doors.some((d) => Math.abs(d.x - CX + 0.5 - a) < 2.2 && Math.abs(d.y - CY - b) < 4)); for (const s of ST) for (let a = 7; a < CW - 5; a += 9) if (!AV.some((v) => Math.abs(v - a) < 4) && !doorNear(a, s - 2)) Q.lamps.push([CX + a, CY + s - 2]); for (const v of AV) for (let b = 6; b < 62; b += 8) if (!ST.some((s) => Math.abs(s - b) < 4)) Q.lamps.push([CX + v - 2, CY + b], [CX + v + 2, CY + b]); for (let a = 2; a < BR; a += 7) Q.lamps.push([CX + CW + a, CY + 39], [CX + CW + a, CY + 45]);
+    for (const [a, b, f] of [[10, 23, 0], [22, 23, 1], [44, 18, 2], [58, 23, 3], [75, 23, 0], [90, 45, 1], [24, 67, 2], [40, 67, 3], [60, 67, 0], [78, 67, 1], [94, 67, 2], [57, 45, 2], [46, 45, 1]]) { let ok = true; for (let i = -1; i < 4; i++) if (W.tiles[(CY + b) * N + CX + a + i] !== T.FLOOR || doorNear(a + i, b)) ok = false; if (ok) { Q.stalls.push([CX + a, CY + b, f]); solid(a, b, 3); } }
+    for (let b = 1; b < CH - 1; b++) for (let a = 1; a < CW - 1; a++) { const k = (CY + b) * N + CX + a, t = W.tiles[k]; if ((t === T.FLOOR || t === T.GRASS) && !W.fmask[k] && DZ.Ruin.bAt(CX + a, CY + b) < 0) Q.sp.push([CX + a, CY + b]); }
+    // what the streets look like when it has all gone wrong. Kept aside until then
+    for (const [a, b, k, ang, f] of [[12, 21, 'sedan', 0.35, 0], [26, 19, 'taxi', 2.9, 1], [41, 20, 'minivan', -0.5, 0], [58, 21, 'hatchback', 0.2, 0], [70, 19, 'police_car', 2.6, 0], [82, 21, 'suv', 0.6, 1], [94, 20, 'taxi', 3, 0], [8, 42, 'box_truck', 0.2, 0], [24, 41, 'station_wagon', 2.7, 0], [45, 43, 'city_bus', 0.1, 1], [61, 41, 'sedan', -0.7, 0], [78, 43, 'police_car', 0.4, 0], [90, 41, 'sedan', 3, 1], [99, 43, 'taxi', 0.2, 0], [14, 64, 'sedan', 0.5, 0], [38, 65, 'hatchback', 2.8, 0], [56, 63, 'sports_car', 0.3, 1], [76, 64, 'suv', -0.4, 0], [92, 63, 'taxi', 2.8, 0], [33, 10, 'taxi', 1.3, 0], [34, 30, 'suv', 1.8, 0], [32, 53, 'sedan', 1.2, 1], [67, 9, 'station_wagon', 1.9, 0], [66, 33, 'minivan', 1.4, 0], [68, 54, 'hatchback', 1.7, 0], [CW + 5, 41, 'sedan', 0.1, 0], [CW + 9, 43, 'box_truck', 2.9, 0]]) Q.wreck.push([CX + a, CY + b, ({ minivan: '06', suv: '06' }[k] || '01') + '/vehicles/' + k, ang, f]);
+    for (const [k, a, b, w] of [['fire', 18, 23], ['barr', 30, 18, 2], ['bin', 45, 23], ['tox', 53, 18], ['fire2', 69, 23], ['barr', 72, 23, 2], ['barr2', 80, 23, 2], ['quar', 0, 0], ['barr', 72, 40, 2], ['stop', 84, 40], ['fire', 37, 45], ['med', 20, 40], ['med', 12, 40], ['barr2', 24, 40, 2], ['fire3', 6, 45], ['cart', 50, 40], ['cart3', 61, 40], ['cart2', 55, 23], ['bin', 36, 62], ['fire', 66, 62], ['barr', 46, 66, 2], ['barr', 54, 66, 2], ['ammo', 75, 40, 2], ['radio', 82, 40], ['fire2', 97, 62], ['pallet', 88, 66, 2], ['bin', 15, 62], ['barr2', 99, 39, 2], ['barr', 99, 45, 2], ['stop2', 102, 39], ['tox2', 30, 62], ['cart', 9, 18], ['fire', 88, 18], ['bin', 100, 18]]) if (P.at[k]) Q.props.push([k, a, b, w || 1]);
+    Q.flame = [['lib', 30, 1], ['lib', 120, 0], ['bank', 60, 0], ['hill', 90, 1], ['orph', 110, 0], ['gull', 50, 1], ['cup', 140, 0]]; flood(); mini(); W.mv = (W.mv || 0) + 1;
+  };
+  const near = (a, b) => at(CX + a, CY + b); let carsOn = null;
+  // 0: a working day. 1: the first hours. 2: the bridge is down
+  X.set = function (lv) {
+    const Q = W.port; if (!Q) return; const was = Q.chaos; Q.chaos = lv; const k9 = (a, b) => (CY + b) * N + CX + a, z = lv ? 0 : TIDY; for (let y = Y0; y < H; y++) for (let x = 0; x < N; x++) { const k = y * N + x; if (W.area[k] !== 255 && (W.zone[k] === 0 || W.zone[k] === TIDY)) W.zone[k] = z; }
+    if (lv && !was) { Q.pw = []; for (const [k, a, b, w] of Q.props) { let ok = true; for (let i = 0; i < w; i++) if (!W.isWalkTile(W.tiles[k9(a + i, b)]) || W.fmask[k9(a + i, b)] || DZ.Ruin.bAt(CX + a + i, CY + b) >= 0) ok = false; if (!ok) continue; for (let i = 0; i < w; i++) W.fmask[k9(a + i, b)] = 1; Q.pw.push([k, (CX + a + w / 2) * 16, (CY + b + 1) * 16 - 2]); } for (const [x, y, key, a] of Q.wreck) { const hz = Math.abs(Math.cos(a)) > 0.6; for (let i = hz ? -1 : 0; i <= (hz ? 1 : 0); i++) for (let j = hz ? 0 : -1; j <= (hz ? 0 : 1); j++) { const k = (y + j) * N + x + i; if (W.tiles[k] === T.ROAD || W.tiles[k] === T.FLOOR) W.fmask[k] = 1; } } for (const b of Q.b) { b.wreck9 = 1; } carsOn = null; X.cit = null; }
+    if (lv > 1 && !Q.blown) { Q.blown = 1; for (let a = CW + 11; a < CW + BR; a++) for (let b = 39; b <= 45; b++) { const k = k9(a, b); W.tiles[k] = T.WATER; W.lane[k] = 0; W.fmask[k] = 0; } for (const [a, b] of [[10, 39], [10, 41], [10, 45], [9, 45]]) { const k = k9(CW + a, b); W.tiles[k] = T.WATER; W.lane[k] = 0; } Q.lamps = Q.lamps.filter(([x]) => x < CX + CW + 9); }
+    if (was !== lv || lv) { try { DZ.Ruin.fresh && DZ.Ruin.fresh(); } catch (e) {} flood(); mini(); R.clearFields(); W.mv = (W.mv || 0) + 1; try { DZ.Render.invalidate(); } catch (e) {} } X.fresh = 1;
+  };
+  const flood = () => { const Q = W.port, s = new Uint8Array(N * (H - Y0)), o = Y0 * N, q = [(CY + 18) * N + CX + 9]; s[q[0] - o] = 1; while (q.length) { const k = q.pop(); for (const u of [k + 1, k - 1, k + N, k - N]) if (u >= o && u < N * H && !s[u - o] && W.isWalkTile(W.tiles[u]) && !W.fmask[u]) { s[u - o] = 1; q.push(u); } } Q.nr = s; }; const can = (x, y) => { const Q = W.port, k = Math.floor(y / TS) * N + Math.floor(x / TS) - Y0 * N; return !!(Q && Q.nr[k]); }; X.can = can;
+  const COL = { [T.GRASS]: [104, 170, 84], [T.ROAD]: [84, 90, 102], [T.FLOOR]: [186, 192, 202], [T.WALL]: [240, 224, 196], [T.WATER]: [44, 110, 156], [T.TREE]: [44, 104, 50], [T.DOOR]: [220, 150, 70], [T.DOCK]: [160, 116, 74] };
+  function mini() { const o = W.mini, c = document.createElement('canvas'); c.width = N; c.height = H; const x = c.getContext('2d'); if (o) x.drawImage(o, 0, 0, N, Y0, 0, 0, N, Y0); const im = x.createImageData(N, H - Y0), d = im.data, gr = W.port.chaos ? 0.72 : 1; for (let y = Y0; y < H; y++) for (let i = 0; i < N; i++) { const k = y * N + i, q = DZ.Ruin.bAt(i, y) >= 0 && W.tiles[k] !== T.DOOR ? COL[T.WALL] : COL[W.tiles[k]] || COL[T.FLOOR], p = ((y - Y0) * N + i) * 4; for (let e = 0; e < 3; e++) d[p + e] = q[e] * (W.tiles[k] === T.WATER ? 1 : gr); d[p + 3] = 255; } x.putImageData(im, 0, Y0); W.mini = c; }
+  const g0 = W.generate; W.generate = function () { W.port = null; X.cit = null; carsOn = null; const r = g0.apply(W, arguments); if (X.want) try { X.build(); } catch (e) { X.err = e; W.port = null; console.error('port', e); } return r; };
+  const rc = R.reach; R.reach = (x, y) => (W.port && y >= Y0 * TS ? can(x, y) : rc(x, y)); const rf = R.refresh; R.refresh = function () { const r = rf.apply(R, arguments); if (W.port) flood(); return r; };
+  const lc = DZ.Life.crowd; DZ.Life.crowd = function () { return X.on() ? 0 : lc.apply(DZ.Life, arguments); }; const sp = G.spawner; G.spawner = function () { return X.on() ? undefined : sp.apply(G, arguments); };
+
+  // ================= the map and the name of the place =================
+  const wh = DZ.Gfx.where; DZ.Gfx.where = function () { if (!X.on()) return wh.apply(this, arguments); return ['Port Calloway', '⚓', X.chaos() ? '#9a3a30' : '#2a7a9a', X.chaos() ? 'Stay off the street' : 'Ferries, pelicans and not enough parking']; };
+  const my = NO.my, inv = NO.inv, sheet = NO.sheet, rd = Object.getOwnPropertyDescriptor(NO, 'rows'), rows = () => (rd.get ? rd.get() : rd.value); const MW = () => CW + BR + 12, MX = () => CX - 6; Object.defineProperty(NO, 'rows', { configurable: true, get: () => (X.on() ? H - Y0 : rows()) }); NO.my = (y) => (X.on() ? (y >= Y0 * TS ? y - Y0 * TS : -1e6) : my(y)); NO.inv = (y) => (X.on() ? y + Y0 * TS : inv(y)); NO.sheet = (c, w) => { if (!X.on()) return sheet(c, w); const k = w / N; c.drawImage(W.mini, 0, Y0, N, H - Y0, 0, 0, w, (H - Y0) * k); };
+  X.map = function (c, w, wp) { const k = w / MW(), x0 = MX(), h = Math.round((H - Y0 - 4) * k); c.imageSmoothingEnabled = false; c.drawImage(W.mini, x0, Y0 + 2, MW(), H - Y0 - 4, 0, 0, w, h); const PP = (x, y) => [(x / TS - x0) * k, (y / TS - Y0 - 2) * k], tag = (t, x, y, z, col) => { const [a, b] = PP(x, y); c.font = `800 ${z}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = z * 0.3; c.strokeStyle = 'rgba(10,14,30,.9)'; c.strokeText(t, a, b); c.fillStyle = col || '#fff'; c.fillText(t, a, b); }; const NM = { home: 'Home', cup: 'Morning Cup', lib: 'Library', mus: 'Museum', work: 'Bayline', hill: 'Hillcrest', clin: 'Clinic', din: 'Diner', mkt: 'Market', pol: 'Police', bank: 'Bank', orph: 'Orpheum', sch: 'School', gull: 'Hotel', harb: 'Harbor Office' }; for (const b of W.port.b) tag(NM[b.port], b.cx, b.cy, w / 58); tag('Lantern Park', (CX + 50.5) * TS, (CY + 53) * TS, w / 46, '#d8ffd0'); tag('Piers', (CX + 51) * TS, (CY + 78) * TS, w / 46, '#ffe0b0'); tag(W.port.blown ? 'Bridge ✕' : 'Bridge', (CX + CW + 8) * TS, (CY + 36) * TS, w / 46, '#ffe0b0'); if (wp) tag('★', wp.x, wp.y, w / 22, '#ff9d2e'); const p = G.player, [a, b] = PP(p.x, p.y); c.fillStyle = '#12161f'; c.beginPath(); c.arc(a, b, w / 62, 0, 7); c.fill(); c.fillStyle = '#5cf'; c.beginPath(); c.arc(a, b, w / 84, 0, 7); c.fill(); return h; };
+  X.ratio = () => (H - Y0 - 4) / MW();
+  Object.assign(DZ.Tunes.T, { calloway: [104, 4, 60, 'maj', [0, 3, 4, 0], 'fiddle', 'pluck', 'x.x.x.x.', 'x..x..x.', 'pulse', 0.35, 0, 0.5], calloway2: [70, 4, 42, 'phr', [0, 1, 0, 5], 'cello', 'bell', 'x.......', 'x...x...', 'tom', 0.9, 0, 0.4] }); const tp = DZ.Tunes.place; DZ.Tunes.place = function () { return X.on() ? (X.chaos() ? 'calloway2' : 'calloway') : tp.apply(DZ.Tunes, arguments); };
+
+  // ================= people =================
+  const style = (h, i) => { const q = Object.assign({}, h.app.px, { suit: -1 }); if (i % 6 === 2) q.neckItem = 'ar_scarf'; if (/mask/.test(q.hatItem || '')) q.hatItem = null; q.mask = 0; h.app = Object.assign({}, h.app, { px: q }); h.weapon = null; return h; };
+  const day = function () {
+    const Q = W.port, r = U.rng(9191), l = [], pool = { m: [], f: [] }; let k = 0; const mk = (q, o, nm) => { const h = F.body('pc' + k, 5200 + k * 37, nm || null, q.x, q.y, Object.assign({ stay: 1, nc: 'Port Calloway' }, o)); style(h, k); const s = (h.app.px && h.app.px.sex) || 'm', p = pool[s]; if (p.length < 22) p.push(h.app.px); else h.app = Object.assign({}, h.app, { px: p[k % p.length] }); k++; l.push(h); return h; }; const walk = Q.sp.filter(([x, y]) => W.tile(x, y) === T.FLOOR), grass = Q.sp.filter(([x, y]) => W.tile(x, y) === T.GRASS), pick = (a) => at(...a[Math.floor(r() * a.length)]);
+    for (let i = 0; i < 138; i++) { const q = pick(walk); if (i % 5 === 1 && W.walkP(q.x + 38, q.y) && !W.buildingAt(q.x + 38, q.y)) { mk(q, { angle: 0, pair: 1 }); mk({ x: q.x + 38, y: q.y }, { angle: Math.PI, pair: 1 }); } else mk(q, { mv: 1 }); } for (let i = 0; i < 14; i++) mk(pick(grass), { mv: i % 3 ? 1 : 0, park: 1 });
+    for (const [x, y] of Q.stalls) { mk(at(x + 1, y - 1), { angle: Math.PI / 2, title: 'Street vendor', vend: 1 }); mk(at(x + 2, y + 1), { angle: -Math.PI / 2 }); mk({ x: (x + 1.1) * TS, y: (y + 2.1) * TS }, { angle: -Math.PI / 2 }); }
+    for (const b of Q.b) { const d = b.doors[0], n = { clin: 15, din: 8, mkt: 6, orph: 3, home: 3, hill: 2 }[b.port] || 5; F.floorOf(b, n + 8).filter((q) => W.walkP(q.x, q.y) && Math.floor(q.y / TS) > b.y + 2 && Math.abs(q.x / TS - d.x - 1) > 1.6).slice(0, n).forEach((q) => mk(q, { inn: 1, angle: r() * 6.28, sick: b.port === 'clin' ? 1 : 0 })); } return l; };
+  const riot = function () { const Q = W.port, r = U.rng(777), l = []; const walk = Q.sp.filter(([x, y]) => W.tile(x, y) === T.FLOOR && can(x * TS + 16, y * TS + 16)); for (let i = 0; i < 26; i++) { const q = at(...walk[Math.floor(r() * walk.length)]); l.push(style(F.body('pr' + i, 5200 + i * 37, null, q.x, q.y, { stay: 1, nc: 'Port Calloway', mv: 1, flee: 1 }), i)); } for (const b of Q.b) if (/home|hill|gull|sch|mus/.test(b.port)) F.floorOf(b, 9).filter((q) => W.walkP(q.x, q.y) && Math.floor(q.y / TS) > b.y + 3).slice(0, 3).forEach((q, i) => l.push(style(F.body('pi' + b.port + i, 6200 + i * 37 + b.x, null, q.x, q.y, { stay: 1, inn: 1, nc: 'Port Calloway', angle: r() * 6.28 }), i + 30))); return l; };
+  const SAY = { a: ['Morning!', 'I’m late, I’m late.', 'Is that bus ever coming?', 'Two coffees, please.', 'Did you see the game?', 'He said Tuesday. Is it Tuesday?', 'Nice day for it.', 'Watch the pigeons.', 'My phone’s at two percent.', 'That’s not what I ordered.', 'Happy birthday, by the way!', 'Ha! No way.'], b: ['Everybody’s got this flu.', 'My whole office called in sick.', 'She bit him. An actual bite.', 'The clinic’s been full since six.', 'Was that a siren?', 'He won’t wake up properly.', 'They’ve closed the ferry. Why?', '*cough*', 'Is it hot, or is it me?'], c: ['Run!', 'Where’s my son?', 'Don’t go that way!', 'The bridge! Get to the bridge!', 'Help us!', 'They’re getting back up!', 'Get inside!', 'That’s my neighbor!'], d: ['The bridge is gone!', 'There’s no way off!', 'The piers! Try the piers!', 'Run!', 'Somebody’s got to have a boat!', 'Behind you!'] }; X.mood = 'a';
+  let last = null, sayT = 2; const fu = F.update; F.update = function (dt) {
+    fu.apply(F, arguments); if (!X.on() || G.battle || G.paused) return; const Q = W.port, p = G.player; if (!X.cit || X.fresh) { X.fresh = 0; X.cit = Q.chaos ? riot() : day(); last = null; F.live = []; } const ins = (h) => Math.abs(h.x - p.x) < 1000 && Math.abs(h.y - p.y) < 760, live = F.live;
+    if (live !== last) { F.live = [...live.filter((h) => !X.in(h) || h.keepme), ...X.cit.filter((h) => ins(h) && h.hp > 0 && !h.gone9), ...(X.cast ? X.cast().filter(ins) : [])]; last = F.live; } const zs = Q.chaos ? G.zombies.filter((z) => z.hp > 0) : [];
+    for (const h of X.cit) { if (!h.mv || h.hp <= 0 || !ins(h)) continue; if (!h.flee && U.dist2(h.x, h.y, p.x, p.y) < 46 * 46) { h.moving = false; continue; } const v = (h.flee ? 128 : 52) * dt; if (h.to) { const d = Math.hypot(h.to.x - h.x, h.to.y - h.y); if (d <= v + 1) { h.to = null; h.moving = false; h.w = h.flee ? U.rand(0, 0.5) : U.rand(0.3, 3.5); } else { h.x += (h.to.x - h.x) / d * v; h.y += (h.to.y - h.y) / d * v; h.angle = Math.atan2(h.to.y - h.y, h.to.x - h.x); h.moving = true; } continue; } h.moving = false; if ((h.w = (h.w || 0) - dt) > 0) continue; h.w = 0.4;
+      let bz = null, bd = 260 * 260; for (const z of zs) { const d = U.dist2(z.x, z.y, h.x, h.y); if (d < bd) { bd = d; bz = z; } } for (let k = 0; k < 5 && !h.to; k++) { let a = Math.random() * 6.28; if (bz) a = Math.atan2(h.y - bz.y, h.x - bz.x) + U.rand(-0.9, 0.9); else if (!h.park && !h.flee && Math.random() < 0.7) a = (Math.random() < 0.5 ? 0 : Math.PI) + U.rand(-0.06, 0.06); const d = U.rand(120, 560), x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d; if (W.walkP(x, y) && X.in({ y }) && !W.buildingAt(x, y) && (h.flee || h.park || W.tile(Math.floor(x / TS), Math.floor(y / TS)) !== T.ROAD) && W.walkLine(h.x, h.y, x, y, 9)) h.to = { x, y }; } }
+    if ((sayT -= dt) <= 0) { sayT = Q.chaos ? U.rand(2.5, 5) : U.rand(1.6, 3.4); const c = X.cit.filter((h) => h.hp > 0 && Math.abs(h.x - p.x) < 300 && Math.abs(h.y - p.y) < 260 && !!W.buildingAt(h.x, h.y) === !!W.buildingAt(p.x, p.y)); if (c.length) { const h = U.pick(c); G.floater(h.x, h.y - 40, h.sick ? U.pick(['*cough*', 'I’ve been here since six.', 'Nurse? He’s very hot.', 'She won’t stop shaking.']) : U.pick(SAY[X.mood] || SAY.a), Q.chaos ? '#ffb0a0' : '#ffffff', true); } }
+    try { drive(Math.min(dt, 0.1)); } catch (e) { if (!X.err) { X.err = e; console.error(e); } }
+  };
+
+  // ================= traffic =================
+  const KEYS = ['01/vehicles/taxi', '01/vehicles/sedan', '06/vehicles/minivan', '01/vehicles/hatchback', '01/vehicles/box_truck', '06/vehicles/suv', '01/vehicles/sports_car', '01/vehicles/taxi', '01/vehicles/station_wagon', '01/vehicles/police_car'], BUS = '01/vehicles/city_bus';
+  const setup = () => { carsOn = []; let k = 0; const put = (l, li, n) => { for (let i = 0; i < n; i++) { const s = i < n / 2 ? 0 : 2, a = l[s], b = l[s + 1], f = ((i % (n / 2)) + 0.3 + (li % 3) * 0.2) / (n / 2), bus = i === 1 && li < 3; carsOn.push({ l, li, s, x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, v: 0, max: bus ? 70 : 88 + (k * 17) % 50, bus, key: bus ? BUS : KEYS[(k * 3 + li) % KEYS.length], a: 0, w: 0 }); k++; } }; const x0 = (CX + 3.5) * TS, x1 = (CX + CW - 3.5) * TS, y0 = (CY + 3) * TS, y1 = (CY + 65) * TS; ST.forEach((s, i) => { const y = CY + s, e = s === 42 ? (CX + CW + BR - 3) * TS : x1; put([[x0, (y + 1.5) * TS], [e, (y + 1.5) * TS], [e, (y - 0.5) * TS], [x0, (y - 0.5) * TS]], i, 12); }); AV.forEach((a, i) => { const x = CX + a; put([[(x - 0.5) * TS, y0], [(x - 0.5) * TS, y1], [(x + 1.5) * TS, y1], [(x + 1.5) * TS, y0]], 3 + i, 8); }); };
+  function drive(dt) {
+    X.cars = null; if (W.port.chaos) return; if (!carsOn) setup(); const p = G.player, near = carsOn.filter((c) => Math.abs(c.x - p.x) < 1150 && Math.abs(c.y - p.y) < 950), ppl = [p, ...F.live.filter((h) => !h.inn && !h.vend)]; X.cars = near;
+    for (const c of near) { const q = c.l[(c.s + 1) % 4], dx = q[0] - c.x, dy = q[1] - c.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, L = c.bus ? 34 : 0; let stop = false; const hit = (o, r, side) => { const ax = o.x - c.x, ay = o.y - c.y, f = ax * ux + ay * uy; return f > 4 && f < r + L && Math.abs(ax * uy - ay * ux) < side; }; for (const o of ppl) if (hit(o, 96, 24)) { stop = true; if (o === p && c.v < 20 && G.t > (X.honk || 0)) { X.honk = G.t + 5; G.floater(c.x, c.y - 30, U.pick(['Honk!', 'HONK!', 'Hey! Road!']), '#ffe08a', true); } break; } if (!stop) for (const o of near) if (o !== c && hit(o, (o.li === c.li ? 104 : 84) + (o.bus ? 34 : 0), 22) && !(o.li !== c.li && (c.w > 2.5 || c.li < o.li))) { stop = true; break; }
+      c.w = stop ? c.w + dt : 0; const want = stop ? 0 : d < 90 ? Math.min(c.max, 55) : c.max; c.v += U.clamp(want - c.v, -340 * dt, 110 * dt); const m = Math.min(d, c.v * dt); c.x += ux * m; c.y += uy * m; if (d > 1) c.a = Math.atan2(uy, ux); if (d - m < 1) c.s = (c.s + 1) % 4; }
+  }
+
+  // ================= drawing =================
+  const im = {}, pic = (k, w, h, f) => { if (im[k]) return im[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return (im[k] = c); };
+  const STL = [['#e8503c', '#fff4e0', ['#f0c040', '#e8503c', '#58a848']], ['#2f8a9a', '#fff4e0', ['#f0f0ea', '#d8d8d0', '#f0f0ea']], ['#e8a030', '#fff4e0', ['#ff8a3a', '#f0d040', '#d83a5a']], ['#d86a9a', '#fff4e0', ['#ff7ab0', '#ffe060', '#c88aff']]];
+  const stall = (f) => pic('st' + f, 56, 54, (c) => { const [a, b, g] = STL[f % 4]; el(c, 'rgba(16,14,24,.28)', 28, 50, 27, 4); px(c, O, [[3, 14, 3, 37], [50, 14, 3, 37], [2, 32, 52, 19]]); px(c, '#c8d0d8', [[4, 14, 1, 36], [51, 14, 1, 36]]); px(c, '#a87048', [[3, 33, 50, 17]]); px(c, '#c88c5c', [[3, 33, 50, 4]]); px(c, '#8a5636', [[3, 43, 50, 1]]); for (let i = 0; i < 8; i++) { px(c, O, [[6 + i * 5.5, 27, 5, 6]]); px(c, g[i % 3], [[7 + i * 5.5, 28, 3, 4]]); } px(c, O, [[0, 2, 56, 15]]); for (let i = 0; i < 9; i++) px(c, i % 2 ? b : a, [[1 + i * 6, 3, 6, 11], [2 + i * 6, 14, 4, 2]]); px(c, 'rgba(255,255,255,.3)', [[1, 3, 54, 2]]); });
+  const boat0 = (c, x, y, k, t) => { const b = Math.sin(t * 1.4 + x) * 1.4, Y = y + b, col = ['#2f7ab8', '#e8b030', '#58a080'][k % 3]; el(c, 'rgba(10,40,60,.35)', x + 22, Y + 14, 26, 6); c.fillStyle = O; c.beginPath(); c.moveTo(x - 5, Y - 1); c.lineTo(x + 50, Y - 1); c.lineTo(x + 40, Y + 14); c.lineTo(x + 4, Y + 14); c.fill(); c.fillStyle = '#f6f0e4'; c.beginPath(); c.moveTo(x - 3, Y); c.lineTo(x + 48, Y); c.lineTo(x + 39, Y + 13); c.lineTo(x + 5, Y + 13); c.fill(); px(c, col, [[x - 1, Y + 3, 46, 3]]); px(c, '#8a5c38', [[x + 2, Y - 1, 40, 2]]); px(c, O, [[x + 20, Y - 38, 3, 38]]); if (k !== 1) { c.fillStyle = '#fffaf0'; c.beginPath(); c.moveTo(x + 24, Y - 37); c.lineTo(x + 44, Y - 8); c.lineTo(x + 24, Y - 5); c.fill(); } };
+  // the Second Wind: an old fishing boat with a wheelhouse
+  const wind0 = (c, x, y, t, run) => { const b = Math.sin(t * 1.3) * 1.5, Y = Math.round(y + b); el(c, 'rgba(8,30,50,.4)', x + 58, Y + 25, 68, 9); c.fillStyle = O; c.beginPath(); c.moveTo(x - 9, Y - 9); c.lineTo(x + 128, Y - 3); c.lineTo(x + 112, Y + 25); c.lineTo(x + 5, Y + 25); c.fill(); c.fillStyle = '#2a5a7a'; c.beginPath(); c.moveTo(x - 6, Y - 7); c.lineTo(x + 124, Y - 2); c.lineTo(x + 110, Y + 23); c.lineTo(x + 7, Y + 23); c.fill(); px(c, '#b84a3a', [[x + 5, Y + 17, 107, 6]]); px(c, '#f4ecd8', [[x - 3, Y - 2, 122, 3]]); px(c, '#8a5c38', [[x - 4, Y - 9, 122, 5]]); px(c, '#a87448', [[x - 4, Y - 9, 122, 2]]); for (let i = 0; i < 5; i++) { el(c, O, x + 16 + i * 22, Y + 9, 5, 5); el(c, '#3a3a40', x + 16 + i * 22, Y + 9, 4, 4); el(c, '#2a5a7a', x + 16 + i * 22, Y + 9, 1.8, 1.8); } px(c, O, [[x + 62, Y - 44, 42, 36], [x + 58, Y - 49, 50, 7]]); px(c, '#f4ecd8', [[x + 63, Y - 43, 40, 34]]); px(c, '#dccfb0', [[x + 63, Y - 15, 40, 6]]); px(c, '#b84a3a', [[x + 59, Y - 48, 48, 5]]); px(c, O, [[x + 67, Y - 38, 14, 12], [x + 85, Y - 38, 14, 12]]); px(c, '#8fd0e8', [[x + 68, Y - 37, 12, 10], [x + 86, Y - 37, 12, 10]]); px(c, '#e0f6ff', [[x + 69, Y - 36, 4, 4], [x + 87, Y - 36, 4, 4]]); px(c, O, [[x + 28, Y - 74, 4, 66]]); px(c, '#c8a070', [[x + 29, Y - 73, 2, 64]]); c.strokeStyle = 'rgba(30,26,30,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 30, Y - 72); c.lineTo(x - 4, Y - 9); c.moveTo(x + 30, Y - 72); c.lineTo(x + 82, Y - 48); c.stroke(); px(c, O, [[x + 92, Y - 62, 8, 14]]); px(c, '#4a4a52', [[x + 93, Y - 61, 6, 12]]); DZ.Ruin.text(c, 'SECOND WIND', x + 12, Y + 1, '#f4ecd8', 1); if (run) for (let i = 0; i < 4; i++) { const q = (t * 0.5 + i / 4) % 1; c.globalAlpha = 0.5 * (1 - q); el(c, '#8a8a92', x + 96 + q * 16, Y - 64 - q * 30, 3 + q * 7, 3 + q * 6); c.globalAlpha = 1; } };
+  const flame0 = (c, x, y, s, t) => { for (const [w, h, col, o] of [[10, 15, '#e8501e', 0], [7, 11, '#ff9a2e', 1], [3, 6, '#ffe48a', 2]]) for (let i = 0; i < h * s; i++) { const q = Math.max(1, Math.round(w * s * (1 - i / (h * s)))), d = Math.round(Math.sin(t * 9 + i * 0.6 + o + x) * (i / (h * s)) * 2.6); px(c, col, [[Math.round(x - q / 2 + d), Math.round(y - i), q, 1]]); } };
+  // painted once and kept: boats, flames and smoke are drawn many times a second
+  const boat = (c, x, y, k, t) => c.drawImage(pic('bt' + k, 70, 64, (q) => boat0(q, 8, 42, k, -8 / 1.4)), x - 8, Math.round(y - 42 + Math.sin(t * 1.4 + x) * 1.4)), wind = (c, x, y, t, run) => { const b = Math.round(Math.sin(t * 1.3) * 1.5); c.drawImage(pic('wind', 150, 124, (q) => wind0(q, 12, 82, 0, 0)), x - 12, y - 82 + b); if (run) smoke(c, x + 96, y - 64 + b, t, 4); };
+  const flame = (c, x, y, s, t) => { const f = Math.floor(t * 11 + x) & 7, w = Math.ceil(24 * s), h = Math.ceil(20 * s); c.drawImage(pic('fl' + s + f, w, h, (q) => flame0(q, w / 2, h - 1, s, f * 0.7)), Math.round(x - w / 2), Math.round(y - h + 1)); }, puff = (d) => pic('pf' + d, 44, 36, (q) => el(q, d ? '#2a2628' : '#3a3438', 22, 18, 21, 17)), smoke = (c, x, y, t, n) => { for (let i = 0; i < n; i++) { const q = (t * 0.16 + i / n) % 1, w = 12 + q * 30, h = 10 + q * 24; c.globalAlpha = 0.38 * (1 - q); c.drawImage(puff(i % 2), x + Math.sin(t * 0.7 + i * 2) * 5 + q * 26 - w / 2, y - q * 92 - h / 2, w, h); } c.globalAlpha = 1; };
+  // the same house fronts after the first night: boarded, broken and burned
+  const hurt = {}, FD = DZ.Front.draw; DZ.Front.draw = function (b, PP) {
+    const o = FD.apply(this, arguments); if (!b || !b.port || !W.port || !W.port.chaos || !o || !o.width) return o; const k = b.port; if (hurt[k] && hurt[k].src === o) return hurt[k]; const c = document.createElement('canvas'); c.width = o.width; c.height = o.height; const x = c.getContext('2d'), r = U.rng(b.x * 31 + b.y); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(58,44,40,.3)'; x.fillRect(0, 0, c.width, c.height);
+    const w = c.width, h = c.height; for (let i = 0; i < w * h / 620; i++) { const a = Math.round(r() * (w - 14)), y = Math.round(r() * (h - 84)), q = r(); if (q < 0.34) { px(x, '#0c0e14', [[a, y, 9 + r() * 6, 7 + r() * 5]]); px(x, 'rgba(200,230,240,.5)', [[a, y, 2, 3], [a + 7, y + 5, 2, 2]]); } else if (q < 0.5) { x.fillStyle = 'rgba(16,12,14,.5)'; x.beginPath(); x.ellipse(a + 8, y + 8, 7 + r() * 9, 9 + r() * 12, 0, 0, 7); x.fill(); } else if (q < 0.62) { px(x, '#5a3c26', [[a, y, 17, 3], [a + 1, y + 5, 16, 3]]); px(x, '#8a6040', [[a, y, 17, 1], [a + 1, y + 5, 16, 1]]); } else { let u = a, v = y; for (let j = 0; j < 9; j++) { px(x, 'rgba(16,12,14,.45)', [[u, v, 1, 1]]); u += r() < 0.5 ? 1 : -1; v++; } } }
+    for (let i = 0; i < 3; i++) { const a = r() * w; x.fillStyle = 'rgba(14,10,12,.34)'; x.beginPath(); x.ellipse(a, h * 0.26, 10 + r() * 14, h * 0.28, 0, 0, 7); x.fill(); } px(x, 'rgba(120,20,20,.55)', [[w * 0.3, h - 20, 3, 9], [w * 0.3 + 4, h - 17, 2, 7], [w * 0.68, h - 24, 4, 6]]); c.rf = o.rf; c.src = o; for (const q of Object.keys(o)) if (c[q] === undefined) c[q] = o[q]; return (hurt[k] = c); };
+  const wo = C0.world; C0.world = function (add, c, t, ox, oy, bw, ih) {
+    wo.apply(C0, arguments); const Q = W.port; if (!Q || !X.on()) return; const v = (x, y, m) => x > ox - m && x < ox + bw + m && y > oy - m && y < oy + ih + m;
+    for (const [q, x, y] of Q.deco) { const [w, h] = FM.size(q.k); if ((x + w) * 16 > ox - 40 && x * 16 < ox + bw + 40 && (y + h) * 16 > oy - 50 && y * 16 < oy + ih + 60) FM.world(add, c, q, x, y, t); } for (const [x, y] of Q.lamps) if (v(x * 16, y * 16, 60)) add(y * 16 + 13, () => c.drawImage(MT.pole(), x * 16 + 1, y * 16 - 32)); for (const [x, y, f] of Q.stalls) if (v(x * 16 + 24, y * 16, 60)) add((y + 1) * 16 - 2, () => { c.drawImage(stall(f), x * 16 - 4, (y + 1) * 16 - 51); if (Q.chaos) px(c, 'rgba(20,16,18,.35)', [[x * 16 - 3, (y + 1) * 16 - 48, 54, 13]]); });
+    for (const [a, b, k] of [[24, 75, 0], [24, 80, 1], [14, 77, 2], [88, 76, 1], [88, 81, 0], [78, 79, 2], [40, 76, 0]]) if (!(Q.chaos && k !== 1) && v((CX + a) * 16, (CY + b) * 16, 80)) add((CY + b) * 16 + 14, () => boat(c, (CX + a) * 16, (CY + b) * 16, k, t)); if (!X.sailed && v((CX + 58) * 16, (CY + 80) * 16, 160)) add((CY + 80) * 16 + 22, () => wind(c, (CX + 58) * 16 - 2, (CY + 80) * 16, t, X.engine)); if (Q.chaos && v((CX + 24) * 16, (CY + 78) * 16, 90)) add((CY + 78) * 16, () => { px(c, O, [[(CX + 25) * 16, (CY + 78) * 16 - 24, 3, 26]]); px(c, '#8a5c38', [[(CX + 25) * 16 + 8, (CY + 78) * 16 - 3, 26, 5]]); });
+    // railings and towers of the bridge
+    for (let a = CW; a < CW + (Q.blown ? 9 : BR); a++) for (const [b, d] of [[39, 2], [45, 15]]) { const x = (CX + a) * 16, y = (CY + b) * 16 + d; if (v(x, y, 20)) add(b === 39 ? y - 1e4 : y + 3, () => { px(c, O, [[x, y - 9, 16, 2], [x, y - 4, 16, 1], [x + 7, y - 9, 2, 11]]); px(c, '#c0503c', [[x, y - 9, 16, 1]]); }); } for (const a of Q.blown ? [5] : [5, 18]) { const x = (CX + CW + a) * 16; if (v(x, (CY + 42) * 16, 140)) for (const b of [39, 46]) add((CY + b) * 16 + 4, () => { const y = (CY + b) * 16 + 4; px(c, O, [[x - 1, y - 78, 12, 82]]); px(c, '#b84a3a', [[x, y - 77, 10, 80]]); px(c, '#d86a52', [[x, y - 77, 3, 80]]); px(c, Math.sin(t * 2.4) > 0 ? '#ff5a4a' : '#7a2a24', [[x + 3, y - 82, 4, 4]]); }); } if (Q.blown && v((CX + CW + 10) * 16, (CY + 42) * 16, 120)) add((CY + 46) * 16, () => { smoke(c, (CX + CW + 11) * 16, (CY + 43) * 16, t, 7); flame(c, (CX + CW + 9) * 16 + 4, (CY + 40) * 16 + 12, 1, t); });
+    for (const q of X.cars || []) { const x = q.x / 2, y = q.y / 2; if (!v(x, y, 60)) continue; add(y + 7, () => { const w = Math.abs(Math.cos(q.a)) > 0.5 ? (q.bus ? 38 : 22) : 12; el(c, 'rgba(10,14,24,.28)', x, y + 7, w, 6); if (!DZ.Horde.car(c, q.key, q.a, x, y)) c.drawImage(DZ.Pixel.car('#3a7ab8', true), x - 17, y - 14); }); }
+    if (!Q.chaos) return; for (const [k, x, y] of Q.pw || []) if (v(x, y, 60)) add(y - 1, () => P.draw(c, k, x, y, t)); for (const [x0, y0, key, a, f] of Q.wreck) { const x = x0 * 16 + 8, y = y0 * 16 + 8; if (!v(x, y, 100) || (Q.blown && x0 >= CX + CW + 9)) continue; add(y + 7, () => { const b = Math.abs(Math.cos(a)) > 0.6 ? 0 : 1; el(c, 'rgba(10,8,12,.45)', x, y + 7, b ? 14 : 25, 7); c.save(); c.translate(x, y); c.rotate(b ? 0.09 * Math.sign(a - 1.57) : 0.1 * (Math.cos(a) > 0 ? Math.sign(Math.sin(a)) : -1)); DZ.Horde.car(c, key, a, 0, 0); px(c, 'rgba(14,10,12,.35)', [[b ? -8 : -18, -9, b ? 16 : 20, 8]]); c.restore(); if (f) { smoke(c, x - 8, y - 12, t, 5); flame(c, x - 6, y - 4, 0.9, t); flame(c, x + 5, y - 7, 0.6, t + 1); } }); }
+    for (const [id, a, big] of Q.flame) { const b = Q.by[id], x = b.x * 16 + a, y = b.y * 16 + (big ? 40 : 90); if (v(x, y, 120)) add((b.y + b.h) * 16 + 1, () => { if (W.buildingAt(G.player.x, G.player.y) === b) return; smoke(c, x + 6, y - 14, t, big ? 7 : 4); flame(c, x, y, big ? 1.5 : 1, t); flame(c, x + 11, y, big ? 1.1 : 0.7, t + 2); }); }
+  };
+  const rl = DZ.Ruin.lights; DZ.Ruin.lights = function (fn, t) { rl.apply(DZ.Ruin, arguments); const Q = W.port, p = G.player; if (!Q || !X.on()) return; const a = p.x / 2, b = p.y / 2, nr = (x, y) => Math.abs(x - a) < 560 && Math.abs(y - b) < 400; for (const [x, y] of Q.lamps) if (nr(x * 16, y * 16) && !(Q.chaos && (x * 7 + y * 3) % 5 < 3)) fn(x * 16 + 8, y * 16 - 18, 62, 1, '255,226,160', y * 16 + 14); if (!Q.chaos) return; for (const [k, x, y] of Q.pw || []) { const g = P.glow(k); if (g && nr(x, y)) fn(x, y - g[3], g[0], g[1], g[2], y); } for (const [x, y, , , f] of Q.wreck) if (f && nr(x * 16, y * 16)) fn(x * 16, y * 16, 92, 1, '255,140,60', y * 16 + 14); for (const [id, o, big] of Q.flame) { const q = Q.by[id], x = q.x * 16 + o, y = (q.y + q.h) * 16; if (nr(x, y)) fn(x + 6, y - 10, big ? 130 : 90, 1, '255,130,50', y + 20); } };
+})();
+</script>
+  <script>
+// Bury Me Later — The Day It Started: ten missions before Haven, from an ordinary Tuesday to the last boat out. And any finished mission can be played again
+(function () {
+  const G = DZ.G, U = DZ.U, W = DZ.World, UI = DZ.UI, E = DZ.E, D = DZ.Data, M = DZ.Missions, F = DZ.Folk, SG = DZ.Saga, ST = DZ.Stage, PT = DZ.Port, SV = DZ.Save, T = SG.T, TS = U.TILE, esc = U.esc; const X = (DZ.Pro = { boot: 0, rp: null }); const S = () => G.state, guest = () => !!(G.net && G.net.isGuest), pr = () => S() && S().pro, on = (X.on = () => !!(pr() && pr().on && W.port)); let pass = 0; const say = (t, c) => { pass = 1; try { UI.toast(t, c || 'gold'); } finally { pass = 0; } };
+  const lk = (skin, hair, hairCol, top, topCol, pants, pantsCol, more) => Object.assign({ skin, hair, hairCol, top, topCol, pants, pantsCol, shoesCol: '#2a2420' }, more);
+  Object.assign(SG.CAST, {
+    dez: { name: 'Dez Okonjo', job: 'Drives the other van', sex: 'm', look: lk(5, 'short', 0, 'long', '#e0603a', 'jeans', '#3a4a6a') }, hal: { name: 'Mr. Halloran', job: 'Your boss', sex: 'm', look: lk(1, 'short', 6, 'long', '#f0f0ea', 'pants', '#3a3a44') },
+    fer: { name: 'Mrs. Ferreira', job: 'Lives across the hall', sex: 'f', look: lk(3, 'bun', 6, 'long', '#8a5a9a', 'pants', '#4a4450') }, bil: { name: 'Billie Tran', job: 'Captain of the Second Wind', sex: 'f', look: lk(2, 'bob', 0, 'jacket', '#e0b030', 'jeans', '#2a3a58') },
+    qui: { name: 'Lieutenant Quist', job: 'Harbor Police', sex: 'f', look: lk(4, 'short', 0, 'jacket', '#2a4a78', 'cargo', '#22304a') }, ana: { name: 'Ana Belmonte', job: 'Nurse, St. Brendan’s', sex: 'f', look: lk(2, 'ponytail', 2, 'long', '#7ad0c8', 'pants', '#4a8a88') },
+  });
+  ST.cast({ waitr: ['The waitress', 'Pelican Diner', { sex: 'f', look: lk(0, 'ponytail', 3, 'long', '#ff8ab0', 'pants', '#f0f0f0') }], sickm: ['The man in the gray suit', '', { sex: 'm', look: lk(1, 'short', 1, 'jacket', '#7a7e88', 'pants', '#6a6e78') }], baris: ['The barista', 'Morning Cup', { sex: 'f', look: lk(4, 'bob', 1, 'long', '#3a8a5a', 'jeans', '#3a3a44') }], kid: ['Tobi', 'Nine years old', { sex: 'm', look: lk(5, 'short', 0, 'long', '#4ac0e0', 'jeans', '#3a4a6a') }], dad: ['A man with a bandaged arm', '', { sex: 'm', look: lk(5, 'short', 0, 'long', '#a8b0b8', 'jeans', '#3a3a4a') }], cop1: ['Officer Pratt', 'Harbor Police', { sex: 'm', look: lk(0, 'short', 3, 'jacket', '#2a4a78', 'cargo', '#22304a') }] });
+
+  const TXT = `
+# pr1a room dawn | put c -70 86; pose c lie; away dez
+@ wait .8; emo c 💤; wait 1
+: Your alarm goes off. It’s ten past seven, it’s a Tuesday, and you’ve hit snooze twice.
+@ pose c -; go c -30; emo c 😩
+c: Okay. Okay! I’m up.
+@ go c 18; face c r; wait .4; sfx knock
+c: Who is it?
+@ put fer 74 84 l; go fer 46; hold fer bowl
+fer: It’s me, dear. I made too much rice again.
+c: Mrs. Ferreira, it’s seven in the morning.
+fer: Rice doesn’t know that.
+@ give fer c bowl; nod c
+fer: Are you going past the pharmacy today? They’re out of my heart pills. They keep saying Tuesday.
+c: It’s Tuesday.
+fer: Well, then!
+@ nod fer
+fer: And take a jacket. Everybody’s coughing. The man upstairs coughed all night, and then at four he just stopped.
+c: That’s good, isn’t it?
+fer: I suppose so.
+
+# pr1b cafe day | put baris -66 76; put sickm 74 84 l; crowd q 3 90 116 town 70
+baris: {me}! The usual?
+c: Please. And whatever Dez has. He’s picking up, he says. He’s never once picked up.
+@ swing baris; wait .5; hold baris mug
+@ emo sickm 🤧; pose sickm shake; wait .8; pose sickm -
+baris: Third one this morning. My whole shift called in sick. It’s me and my mom back there.
+c: Is it that flu?
+baris: I guess. The news says to drink water. That’s it. That’s all they’ve got.
+@ give baris c mug; nod c
+baris: Have a good one!
+
+# pr1c shopc day | put hal 48 84 l; put dez -84 84 r
+hal: You’re late.
+c: It’s one minute to eight.
+hal: The van needs five minutes to start. So you’re four minutes late.
+@ go dez -58; emo dez 😄
+dez: Is that mine? You’re a saint. I’ve been here since six, he’s had me counting tape.
+@ give c dez mug; swing dez
+hal: Two drivers out sick, and the ferry people aren’t picking up. So it’s you two, and it’s all three hundred parcels.
+c: Three hundred?
+hal: Three for you, to start. One’s medicine. Don’t lose the medicine.
+dez: Lunch? Pelican Diner. I’m paying.
+c: You’ve never paid.
+dez: And I’m not paying today either, but I like how it sounds.
+
+# pr2a harbor day | put bil 20 86 l; hold bil rope
+c: Parcel for a Captain Tran?
+bil: Billie. Who’s it from?
+c: “Marine Parts Direct.”
+@ hold bil -; go bil 2
+bil: Ha! That’s my fuel pump. I ordered that in March.
+c: Is that your boat?
+bil: The Second Wind. She’s older than me, and she only starts when she’s in a good mood.
+@ wait .3; emo bil 🤔
+bil: Do me a favor? Drop it at the Harbor Office. I’ve got grease up to here. I’ll put it in on the weekend.
+@ nod c
+bil: Hey, did they say anything to you about the ferry? They tied it up at six this morning and sent everybody home. Nobody’ll tell me why.
+c: I just do parcels.
+bil: Yeah. I just do fish.
+
+# pr2b ward day | put ana 20 84 l; crowd q 6 -110 110 town 66; put dad 62 80 l
+@ pose q* shake; emo q2 🤧; emo q5 🤧; wait .8; pose q* -
+ana: If you’re sick, take a number. If you’re very sick, take a chair.
+c: I’m not sick. I’ve got a box for you.
+@ hold c box; give c ana box
+ana: Oh, thank God. Gloves. We ran out at five.
+c: Is it always this busy?
+ana: No. There’s forty people out there and they’ve all got the same fever. And they’re... I don’t know. They’re cranky.
+@ cam dad 1.6; emo dad 😖; wait .8; wide
+c: What happened to his arm?
+ana: His wife bit him.
+c: His wife?
+ana: She’s in the back. We had to hold her down. Four of us.
+@ sfx siren; wait .6
+ana: Here, these are for your Mrs. Ferreira. Go on. And wash your hands, okay? Really wash them.
+
+# pr2c elevs day | put fer 40 84 l; put c -50 86 r
+@ go c 8; hold c med; give c fer med
+fer: My pills! You’re an angel. What do I owe you?
+c: Nothing. Please stop making rice.
+fer: Never.
+@ emo fer 😟
+fer: {me}, the man upstairs. He’s walking around up there now. All morning. Back and forth, back and forth. He bumps into the wall, and then he goes the other way.
+c: Maybe he’s on the phone.
+fer: I knocked. He came to the door and he just stood behind it. I could hear him. He didn’t say a word.
+c: Keep yours locked today. Just in case.
+fer: I’ve got Biscuit. Biscuit’s very brave.
+@ put cat1 72 88 cat; wait .6; go cat1 50; wait .5
+
+# pr3a field day | put dez 20 84 l; hold dez bread; away fer
+dez: There you are! Look at this pelican. Look at him. He’s got no shame at all.
+c: I thought we were having lunch.
+dez: This is the starter.
+@ go c -6; face c r
+dez: My sister called. She’s across the bridge. She says there’s police at her school, and the kids aren’t allowed to leave.
+c: Why not?
+dez: She doesn’t know. And then the call dropped. And now it just rings.
+@ emo dez 😟; sfx siren; wait .8
+c: That’s the fourth one since ten.
+dez: Fifth. I’ve been counting. I don’t like that I’ve been counting.
+c: Come on. Eat something. Then we’ll take the van and go see her.
+dez: Halloran’ll kill us.
+c: He’ll have to catch us first.
+
+# pr3b cafe day | put dez 44 84 l; put c 18 86 r; put sickm -84 84 r; put waitr -46 78 l; crowd q 4 84 118 town 70
+waitr: Be right with you, guys! It’s just me today!
+dez: I’m getting the big one. With the egg.
+@ emo sickm 😖; pose sickm shake; wait 1
+c: Hey, that’s the man from the coffee place. He doesn’t look good.
+waitr: Sir? Sir, do you want some water?
+@ pose sickm fall; quake .4; wait 1; emo waitr 😮
+waitr: Oh my God. Somebody call someone!
+@ go waitr -66; pose waitr kneel; wait .9
+waitr: He’s not breathing. He’s not... oh, wait. Wait, he’s moving. Sir?
+@ pose waitr -; face waitr l; cam sickm 1.7; wait .8; pose sickm -; wait .7
+dez: {me}. Look at his eyes.
+@ run sickm -68; quake .8; pose waitr fall; say q2 AAAH!; wide; run q* +90 &; wait .8
+c: Get OFF her!
+@ run c -40; swing c; wait .3; swing c; pose sickm fall; quake .6; wait .8
+dez: You hit him with a chair!
+c: He was EATING her, Dez!
+@ sfx siren; quake 1; flash; wait .5
+: Something crashes outside. Then something else. Then everybody on the street starts screaming at once.
+dez: There’s more of them. They’re all over the road.
+@ cam waitr 1.6; wait .8; pose waitr -; face waitr r; emo waitr 💀; wait .8; wide
+c: She’s getting up.
+dez: She was dead. I saw her, she was...
+c: GO!
+
+# pr4a shopc dusk | put hal 58 84 l; put dez -66 86 r; away fer
+@ run c -14; wait .3; prop barrel -104 6 br
+c: Shut it! Shut the door!
+@ quake .8; sfx bang; wait .6; quake .6
+hal: What did you do to my shutter?
+dez: There are dead people eating people, Mr. Halloran!
+hal: I know. I’ve been watching the camera for an hour. I thought I was having a stroke.
+@ wait .5; emo hal 😔
+hal: Both vans are blocked in. There’s a bus across the road. I already tried.
+c: We should all stay here.
+dez: I can’t. My sister.
+hal: The bridge is packed solid. Nobody’s getting over it tonight, son.
+@ pose dez sit; wait .8; pose dez -
+c: And I’ve got to get Mrs. Ferreira. She’s seventy-eight and she opens the door to everybody.
+hal: Take the crowbar, then. Use the heavy end.
+@ hold c crow; nod c
+hal: I’m going to sit here and count tape. Somebody should.
+
+# pr5a elevs night | put fer 48 84 l; hold fer pan; put c -50 86 r
+fer: I hit one! With the good pan! It was the man from upstairs.
+c: Are you all right? Did he touch you?
+fer: He ruined my door. I’m fine.
+c: Get your coat. We’re leaving.
+fer: Not without Biscuit.
+c: Mrs. Ferreira...
+fer: He ran out when the door broke. He’s only ever been outside twice. He’ll be across the street, he likes the fish man.
+@ emo c 😩; wait .6
+c: If I get the cat, will you come?
+fer: If you get the cat, I’ll run.
+
+# pr5b elevs night | put fer 40 84 l; put c -50 86 r; hold c catbag
+fer: Biscuit! You bad, bad, brave boy.
+@ go c 8; give c fer catbag
+fer: Where are we going?
+c: The police station. It’s got bars on the windows.
+@ sfx radio; wait .4
+: The radio on her shelf is still going. “...the Harbor Bridge will open to people on foot at six in the morning. Stay inside until then. If someone in your home has been bitten, lock them in a separate room. Do not go in. I’m sorry. Do not go in.”
+@ cam fer 1.6; wait .8; wide
+fer: He said he’s sorry. They never say that on the radio.
+
+# pr6a office night | put qui 40 84 l; hold qui gun; put cop1 86 82 l; put fer -84 84 r; hold fer catbag
+qui: Stop right there! Show me your arms. Both sides.
+c: We’re not bitten!
+qui: That’s what the last one said. Arms.
+@ pose c shake; wait .6; pose c -; nod qui
+qui: Okay. Sorry. Okay. Lieutenant Quist. There were sixty of us this morning. There’s four now.
+fer: You poor thing. Have you eaten?
+qui: Ma’am, I...
+@ hold fer bowl; go fer -10; give fer qui bowl
+qui: Is this rice?
+@ wait .5; sfx bang; quake .6
+cop1: Lieutenant? They heard the gate. There’s a whole street of them.
+qui: You. Have you ever fired one of these?
+@ give qui c gun
+c: No.
+qui: The loud end goes that way. Don’t point it at Pratt.
+
+# pr6b office night | put qui 30 84 l; put cop1 80 82 l; put fer -84 84 r; pose fer sit
+@ hold c gun; pose c sit; wait .8
+qui: That’s the last of them, for now. You did all right.
+c: I feel sick.
+qui: Good. I’d worry if you didn’t.
+@ go qui 6; pose qui sit; wait .5
+qui: The bridge opens at six. There’s an army on the other side, a real one. We walk everybody over, and then it’s somebody else’s problem.
+c: You really think so?
+qui: I think I’ve got to tell people something.
+@ cam fer 1.6; emo fer 💤; wait 1; wide
+qui: She’s asleep. How’s she asleep?
+c: She was a schoolteacher.
+
+# pr7a bridge dawn | put qui 26 84 r; put fer -66 84 r; hold fer catbag; crowd q 9 -126 -74 town 68; put dez 66 86 l
+dez: {me}! You’re alive! Both of you! All three of you!
+@ hug dez c; wait .8
+dez: They won’t let anybody on. I’ve been here since four. They’re just standing there.
+@ cam 110 1.3; wait .6; wide
+qui: This is Lieutenant Quist, Harbor Police! I have two hundred people here! Open the barrier!
+: A loudspeaker answers from the far end. It’s a young man’s voice, and it isn’t steady. “Get back from the bridge. Please. Everybody get back. You’ve got one minute.”
+c: One minute for what?
+@ emo qui 😨; wait .6
+qui: Oh, no. No, no. BACK! Everybody get BACK! RUN!
+@ run q* -90 &; run fer -110 &; run dez -60 &; run c -80 &; run qui -40; wait .2; boom 100 60; flash; quake 2; boom 120 70; wait .5; boom 80 64; flash; quake 2; wait 1
+: The middle of the bridge goes up, and then it goes down.
+@ light dusk; wait .8
+
+# pr7b bridgeb dawn | rm bridge; prop broke 60 0; put qui 20 84 l; put dez -70 86 r; put fer -96 84 r; hold fer catbag
+@ pose dez cry; wait 1.2
+dez: She’s over there. She’s right over there, I can see the school.
+@ go c -48; face c l; hug c dez; wait .9
+qui: They closed us in. They closed everybody in.
+c: Is there another way off?
+qui: This is an island. That was the way off.
+@ wait .8; emo c 💡
+c: I delivered a parcel yesterday. To a woman with a boat.
+@ face qui l; wait .4
+qui: How big a boat?
+c: Old.
+qui: I didn’t ask how old. Here. Take this, I’ve got a spare. Go find out. I’ll get these people off the street.
+
+# pr8a pier day | put bil 30 86 l; hold bil gun; put dez -62 86 r; prop boat 70 -2 bt
+bil: Not one more step!
+c: Bayline Couriers! I brought you your pump!
+@ hold bil -; wait .5
+bil: ...Parcel kid?
+c: We need to get people off the island. Does she run?
+bil: She would, if I’d fitted the pump. Which I said I’d do on the weekend.
+@ emo dez 😩
+c: Is it still in the Harbor Office?
+bil: Should be. And I need diesel. Two cans. The fuel dock burned down last night, in case you were wondering about the smell.
+dez: The vans. Our vans are diesel. They’re blocked in, but they’re full.
+bil: Then go get me a pump and two cans, and I’ll take as many as she’ll float with.
+c: How many’s that?
+bil: She’s licensed for eight. So, thirty.
+
+# pr8b deck day | away ana; put bil 34 84 l; put dez -60 86 r; hold c can2
+@ give c bil box; go bil 52; pose bil work; wait 1.4; pose bil -
+bil: Come on, you miserable old bathtub.
+@ quake .4; sfx engine; wait .6; quake .4; wait .6
+: The engine coughs. Then it catches, and it sounds awful, and it’s the best thing you’ve heard in two days.
+dez: YES!
+@ jump dez; jump c; wait .5
+bil: Shh! She’s shy.
+@ sfx radio; wait .4
+ana: Hello? Is anybody... this is St. Brendan’s. It’s Ana, I’m a nurse. We’ve got people on the top floor, and they’re on the stairs now. I don’t know who can hear this.
+@ hold c radio; face c r
+c: I can hear you. I brought you gloves.
+ana: Gloves guy?
+c: How many of you are there?
+ana: Nineteen. Some of them can’t walk.
+@ hold c -; wait .5
+bil: I can hold her here till the morning tide. Five o’clock. After that she sits on mud till noon, and so do we.
+
+# pr9a ward dusk | put ana 60 84 l; away dez; prop crates -100 6 cr
+@ run c -20; wait .3
+ana: You came. You actually came.
+c: Where is everybody?
+ana: Upstairs. There’s a whole crowd of them outside now, they followed the noise. We can’t get past the front door with wheelchairs.
+c: Then I’ll clear the front door.
+ana: By yourself?
+c: I’ve had a weird week.
+
+# pr9b ward night | put ana 30 84 l; put kid 70 86 l; put dad 88 82 l; crowd q 5 -118 -70 town 68
+@ pose q1 sit; pose q3 sit; pose dad sit
+ana: That’s everybody who can walk. Eleven. The other eight are in beds.
+c: The boat’s at five.
+ana: I know. We can take the ones who walk right now, and be there in ten minutes. Or we push eight beds across the city in the dark, and it’ll take all night, and everything on this island’s going to hear the wheels.
+@ cam kid 1.6; wait .8; wide
+kid: My dad’s one of the beds.
+? pr9
+- We’re taking everybody. Get the beds. | all
+@ nod c; wait .4
+ana: They’ll hear us a mile off.
+c: Then we’ll be loud and quick.
+@ hug kid c; wait .7
+kid: I can push. I’m really strong.
+- We go now with the ones who can walk. Billie comes back for the rest. | some
+@ wait .6; emo ana 😔
+ana: Then I’m staying with the beds.
+c: Ana...
+ana: You said she comes back. So I’ll be here when she comes back. Lock the door behind you.
+@ hug kid dad; wait .9
+kid: I’m staying too.
+
+# pr9c pier night | put bil 34 86 l; put qui 74 82 l; put fer -96 82 r; pose fer sit; hold fer catbag; crowd q 8 -124 -56 town 68; prop boat 70 -2 bt
+bil: That’s a lot more than thirty.
+c: Can she take it?
+bil: She’ll complain.
+qui: I’ve got the harbor people here too. We’ll have to stop them at the end of the pier till it’s light. She can’t get over the sandbar before five.
+fer: Does anybody want some rice? I found a stove.
+@ emo bil 😮; wait .6
+bil: Who IS that?
+c: That’s Mrs. Ferreira. She’s coming with us.
+
+# pr10a pier dawn | put bil 34 86 l; put dez 2 88 r; put qui -84 84 l; hold qui gun; prop boat 70 -2 bt
+bil: Ten to five. I need a minute and a half to warm her up. She’s going to be loud.
+dez: How loud?
+bil: You know the thing where you don’t want every dead person in the city to know where you are?
+dez: Yeah?
+bil: That loud.
+@ face qui l; wait .5
+qui: My people have the left side. You take the right. Nobody gets on the pier unless they’re breathing.
+@ quake .8; sfx engine; wait .7; say bil HERE WE GO!
+
+# pr10b deck dawn | put bil 62 82 l; put dez -50 86 r; put fer -92 84 r; hold fer catbag; put qui 30 84 r
+@ run c -14; quake .5; wait .4; say dez GO GO GO!
+bil: Everybody hold on to somebody!
+@ wait 1; light dawn; wait .6
+: The pier gets smaller. They’re standing all along the edge of it, hundreds of them, and some of them just walk off the end.
+@ face c u; face dez u; wait 1.2
+: Nobody says anything for a long time. Biscuit does.
+{all}kid: Dad, look! Dolphins!
+{all}@ wait .5
+{some}bil: I’ll go back for your nurse. Tonight, same tide. I said I would.
+fer: I left the stove on.
+@ wait .8; emo c 😄; emo dez 😄; wait .6
+dez: Where are we going?
+bil: North, along the coast. There’s always another harbor.
+@ hold bil radio; sfx radio; wait .6
+bil: And then I’m turning around. There’s four thousand people on that island, and I’ve got the only boat that works.
+dez: I’m coming with you.
+c: Dez.
+dez: My sister can see the water from that school. If she’s looking, she’s going to see us go by. Every day, till I find her.
+@ hug dez c; wait 1.2
+dez: You owe me a lunch. The big one. With the egg.
+~ Eight months, and eleven harbors
+bil: This is as far as I go, parcel kid. Harbor Coast. There’s a few people camping up there, and they seem all right.
+c: And after that?
+bil: Somebody’s on the radio at night. They say there’s a place up the road with walls. I don’t know. It’s probably nothing.
+@ hug bil c; wait .9
+bil: Go and see.
+`;
+  ST.OB.broke = [130, 40, (c) => { const p = (col, l) => { c.fillStyle = col; for (const r of l) c.fillRect(...r); }; for (const [x, w, d] of [[0, 40, 1], [98, 32, -1]]) { p('#12161f', [[x, 24, w, 9]]); p('#7a5044', [[x, 25, w, 6]]); p('#986a58', [[x, 25, w, 2]]); p('#8a8e94', [[x + (d > 0 ? 10 : 12), 33, 10, 7]]); for (let i = 0; i < 4; i++) p('#7a5044', [[x + 3 + i * 9, 25 - 6 - (d > 0 ? i : 3 - i) * 3, 2, 6 + (d > 0 ? i : 3 - i) * 3]]); p('#12161f', [[d > 0 ? x + w : x - 4, 26, 4, 3], [d > 0 ? x + w + 2 : x - 7, 29, 3, 2]]); } p('#e8783a', [[38, 21, 4, 4], [96, 22, 4, 3]]); }];
+  Object.assign(ST.IT, { can2: (c) => { c.fillStyle = '#12161f'; c.fillRect(-5, -5, 11, 12); c.fillStyle = '#d83a2a'; c.fillRect(-4, -4, 9, 10); c.fillStyle = '#f0d060'; c.fillRect(-2, -1, 5, 3); } });
+
+  // ================= the ten. a,b: tiles from the corner of the city =================
+  const at = (a, b) => PT.p(a, b), go = (a, b, R, label, sc, o) => Object.assign({ t: 'goto', x: at(a, b).x, y: at(a, b).y, r: -1, R, label, sc }, o), act = (a, b, v, label, say9, o) => Object.assign({ t: 'act', x: at(a, b).x, y: at(a, b).y, v, a: 'harvest', label, say: say9 }, o), kill = (n, label, a, b, o) => Object.assign({ t: 'kill', what: 'zombie', need: n, label, x: at(a, b).x, y: at(a, b).y }, o), hold = (a, b, secs, waves, label, sc, o) => Object.assign({ t: 'defend', secs, waves, at: at(a, b), label, sc }, o);
+  const L = (X.L = [
+    { id: 'tue', t: 'Tuesday', d: 'It’s a normal work day. Get a coffee and get to work.', day: 'Tuesday', time: [430, 540], ch: 0, arm: 0, mood: 'a', at: [9, 18], in: 'pr1a', who: [['dez', 75, 18.4, 0], ['hal', 79, 18.2, 3.1]], r: { xp: 20 }, obj: () => [go(23, 18, 70, 'Get two coffees at the Morning Cup', 'pr1b'), go(77, 18, 80, 'Walk to work at Bayline Couriers', 'pr1c')] },
+    { id: 'parcel', t: 'Three Parcels', d: 'Three deliveries around the city. One of them’s medicine.', day: 'Tuesday', time: [555, 720], ch: 0, arm: 0, mood: 'b', who: [['bil', 53, 74, 3.1]], r: { xp: 25 }, obj: () => [go(51, 73, 80, 'Take the first parcel to the pier', 'pr2a'), go(91, 62, 90, 'Leave the parcel at the Harbor Office'), go(16, 40, 90, 'Take the gloves to St. Brendan’s Clinic', 'pr2b'), go(9, 18, 90, 'Take Mrs. Ferreira her pills', 'pr2c')] },
+    { id: 'lunch', t: 'Lunch Rush', d: 'Dez says he’s paying. He isn’t.', day: 'Tuesday', time: [730, 840], ch: 0, arm: 0, mood: 'b', who: [['dez', 52, 55, 3.1]], r: { xp: 30 }, obj: () => [go(50.5, 55, 80, 'Meet Dez in Lantern Park', 'pr3a'), go(43, 40, 80, 'Have lunch at the Pelican Diner', 'pr3b')] },
+    { id: 'inside', t: 'Get Inside', d: 'It’s everywhere at once. Get off the street.', day: 'Tuesday', time: [850, 1010], ch: 1, arm: 1, mood: 'c', at: [43, 41], z: [14, ['walker', 'walker', 'walker', 'runner']], r: { xp: 40 }, obj: () => [kill(4, 'Fight your way clear of the diner', 46, 41), go(77, 18, 80, 'Run to the Bayline depot', 'pr4a')] },
+    { id: 'cat', t: 'Biscuit', d: 'Mrs. Ferreira’s on her own up there, and she opens the door to everybody.', day: 'Tuesday', time: [1120, 1270], ch: 1, arm: 1, mood: 'c', at: [75, 18], z: [16, ['walker', 'walker', 'walker', 'runner']], r: { xp: 45 }, obj: () => [act(57, 40, 'Fill a bag', 'Grab some food from the Corner Market', 'Beans, water, batteries, and one birthday candle. You leave the money on the counter. You don’t know why.'), go(9, 18, 80, 'Get home to Mrs. Ferreira', 'pr5a'), act(15, 23, 'Catch the cat', 'Find Biscuit across the street', 'He’s under the fish stall, and he’s furious. He bites you. It’s the only bite today that doesn’t matter.', { cat: 1 }), go(9, 18, 80, 'Take Biscuit home', 'pr5b')] },
+    { id: 'desk', t: 'Front Desk', d: 'The police station’s got bars on the windows, and maybe some police.', day: 'Tuesday night', time: [1290, 1430], ch: 1, arm: 2, mood: 'c', z: [13, ['walker', 'walker', 'runner']], r: { xp: 55 }, obj: () => [go(77, 40, 90, 'Get Mrs. Ferreira to the police station', 'pr6a'), hold(77, 41, 50, 3, 'Hold the front of the station', 'pr6b', { cops: 3 })] },
+    { id: 'bridge', t: 'Six in the Morning', d: 'The bridge opens at six. Everybody on the island’s going to be there.', day: 'Wednesday', time: [335, 420], ch: 1, arm: 2, mood: 'c', z: [12, ['walker', 'walker', 'runner']], r: { xp: 60 }, obj: () => [go(100, 42, 110, 'Walk to the Harbor Bridge', 'pr7a', { calm: 1 }), hold(97, 42, 50, 3, 'Keep them off the crowd', 'pr7b', { cops: 3, boom: 1 })] },
+    { id: 'pump', t: 'Second Wind', d: 'The captain with the old boat still hasn’t picked up her parcel.', day: 'Wednesday', time: [610, 800], ch: 2, arm: 3, mood: 'd', dez: 1, who: [['bil', 53, 78, 3.1]], z: [19, ['walker', 'walker', 'walker', 'runner']], r: { xp: 65 }, obj: () => [go(51, 75, 80, 'Find Billie at the pier', 'pr8a'), act(91, 62, 'Look for the parcel', 'Find the fuel pump at the Harbor Office', 'It’s right where you left it. Somebody’s put a coffee cup on it.'), act(74, 18, 'Drain the van', 'Fill a can from your van', 'One can. Mr. Halloran watches you from the window. He holds up a roll of tape. He’s still counting.'), act(80, 18, 'Drain the van', 'Fill a can from Dez’s van', 'Two cans. There’s a sandwich on Dez’s dashboard. He says to leave it.'), go(51, 75, 80, 'Take it all back to the boat', 'pr8b')] },
+    { id: 'clinic', t: 'St. Brendan’s', d: 'There are nineteen people on the top floor of the clinic, and the stairs are filling up.', day: 'Wednesday', time: [1080, 1300], ch: 2, arm: 3, mood: 'd', dez: 1, who: [['bil', 53, 78, 3.1]], z: [21, ['walker', 'walker', 'walker', 'runner']], r: { xp: 75 }, obj: () => [go(16, 40, 90, 'Get to St. Brendan’s Clinic', 'pr9a'), kill(10, 'Clear the street outside the clinic', 18, 41), go(16, 40, 80, 'Tell Ana it’s clear', 'pr9b'), go(51, 75, 90, 'Get everybody to the pier', 'pr9c')] },
+    { id: 'cast', t: 'Cast Off', d: 'The tide’s at five. Hold the pier until the engine’s warm.', day: 'Thursday', time: [285, 375], ch: 2, arm: 3, mood: 'd', dez: 1, at: [51, 72], in: 'pr10a', who: [['bil', 54, 80.4, 3.1]], z: [9, ['walker', 'runner']], r: { xp: 100 }, obj: () => { const all = (pr().pick || {}).pr9 !== 'some'; return [hold(51, 69, all ? 90 : 70, all ? 6 : 5, 'Hold the pier while the engine warms up', null, { cops: 3, run: 1 }), act(52, 79, 'Untie the rope', 'Cast off', null, { sc: 'pr10b' })]; } },
+  ]); L.forEach((c, i) => (c.n = i + 1)); const cur = () => (on() ? L[pr().i] : null); X.cur = cur;
+
+  // ---------- the scenes: {all} and {some} depend on what you chose at the clinic
+  { const keys = Object.keys(DZ.City2.script(TXT.replace(/^\{(all|some)\}(\w+): /gm, '$2: {$1}').replace(/^\{(all|some)\}@ /gm, '@ '))); for (const k of keys) { const f = T[k]; T[k] = () => { const p = (pr() && pr().pick && pr().pick.pr9) || 'all'; return f().filter((x) => { const m = typeof x[1] === 'string' && /^\{(all|some)\}/.exec(x[1]); return !m || m[1] === p; }).map((x) => (x[0] === '?' ? ['?', null, x[2].map((o) => [o[0], o[1], o[2], () => { if (pr()) (pr().pick || (pr().pick = {}))[k === 'pr9b' ? 'pr9' : k] = o[1]; }])] : typeof x[1] === 'string' ? [x[0], x[1].replace(/^\{(all|some)\}/, ''), ...x.slice(2)] : x)); }; T[k].acted = 1; } X.scenes = keys; }
+
+  // ================= one mission after another =================
+  const mis = () => S().missions.find((m) => m.pro && m.status === 'active'); let busy = 0, bodies = null, dez = null;
+  const KITS = ['weapon', 'sidearm', 'melee', 'mask', 'backpack', 'vest'];
+  const arm = function (n) { // what you have on you grows as the days go by
+    const p = G.player, q = pr(), k = q.kit; if (!k) return; if (!n) { for (const s of KITS) p.gear[s] = null; p.wslot = 'melee'; p.pack = []; return; } if (!p.gear.melee) p.gear.melee = k.melee || E.makeMelee('crowbar', 1, 1); if (n > 1 && !p.gear.sidearm) { p.gear.sidearm = k.sidearm || E.makeGun('pistol', 1, 1); p.wslot = 'sidearm'; } if (n > 2 && !p.gear.weapon) { p.gear.weapon = k.weapon && k.weapon.base !== 'pistol' ? k.weapon : E.makeGun('shotgun', 1, 1); p.wslot = 'weapon'; } if (n > 1) { p.ammo = Math.max(p.ammo || 0, n > 2 ? 150 : 90); if (k.backpack && !p.gear.backpack) p.gear.backpack = k.backpack; if (k.vest && !p.gear.vest) p.gear.vest = k.vest; } if (n === 1) p.wslot = 'melee';
+    const b = p.pack.find((x) => x.kind === 'cons' && x.id === 'bandage'); if (b) b.n = Math.max(b.n, 4); else p.pack.push({ uid: U.uid(), kind: 'cons', id: 'bandage', n: 4 }); };
+  const calm = () => { G.zombies.length = 0; G.humans = G.humans.filter((h) => !h.pro9); dez = null; if (G.drops) G.drops.length = 0; };
+  // the street, the light and the people for a mission. Runs when it starts and again when a save is opened
+  const scene = function (c, fresh) { const s = S(), p = G.player; bodies = null; PT.mood = c.mood; PT.engine = 0; PT.sailed = 0; PT.set(c.ch); if (fresh) { s.time = c.time[0]; calm(); arm(c.arm); p.hp = p.maxHp; p.plague = 0; p.injured = 0; for (const k in p.needs) p.needs[k] = Math.max(p.needs[k], 75); if (c.at || !PT.in(p)) { const q = at(...(c.at || [9, 18])); Object.assign(p, { x: q.x, y: q.y, step: null }); } G.cam.x = p.x; G.cam.y = p.y; } try { DZ.Weather.set('clear'); } catch (e) {} if (c.dez) friend(); document.body.classList.toggle('proday', !c.ch); };
+  X.run = function (i) { if (!S() || !W.port) return; pr().i = i; const c = L[i]; busy = 1; S().missions = S().missions.filter((m) => !m.pro); UI.fade(() => { scene(c, 1); const f = () => { const m = M.offer('pro_' + c.id, true); busy = 0; if (!m) return; m.pro = c.id; pass = 1; M.accept(m.uid); pass = 0; S().tracked = m.uid; SV.auto(true); if (!i && !X.rp) setTimeout(() => say('🟧 Follow the orange arrow. Tap AUTO and you walk there by yourself', 'blue'), 900); }; setTimeout(() => (c.in ? SG.play(T[c.in](), f) : f()), 500); }); };
+  L.forEach((c, i) => M.templates.push({ id: 'pro_' + c.id, weight: () => 0, create: () => (on() ? { title: c.t, giver: `The day it started · ${i + 1} of ${L.length}`, desc: c.d, objectives: c.obj(), rewards: Object.assign({}, c.r), pro: c.id } : null), complete: () => done(i) }));
+  const done = function (i) { const q = pr(); busy = 1; (S().proD || (S().proD = {}))[L[i].id] = 1; q.top = Math.max(q.top || 0, i + 1); setTimeout(() => { const go9 = () => { if (!S() || !on()) return; if (SG.busy()) return setTimeout(go9, 300); if (X.rp && X.rp.only) return X.back(true); if (i === L.length - 1) return land(); X.run(i + 1); }; go9(); }, 1500); };
+  const wait9 = new WeakSet(), ad = M.advance; M.advance = function (m) { const o = M.cur(m); if (!m.pro || !on() || !o || !o.sc || o.seen) return ad.apply(M, arguments); if (wait9.has(o)) return; wait9.add(o); G.player.step = null; SG.play(T[o.sc](), () => { o.seen = 1; if (o.sc === 'pr10b') PT.sailed = 1; ad.call(M, m); }); };
+  const so = M.startObjective; M.startObjective = function (m) { const r = so.apply(M, arguments), o = M.cur(m); if (m.pro && on() && o) step(o); return r; }; const step = (o) => { if (o.boom && PT.chaos() < 2) PT.set(2); if (o.cops) cops(o.cops, o.at); PT.engine = o.run || (o.sc === 'pr10b' ? 1 : 0); };
+  const wp = M.waypoint; M.waypoint = function () { const r = wp.apply(M, arguments); return r && on() && r.y < 400 * TS ? null : r; };
+  // people who fight on your side
+  const ally = (x, y, name, look) => { const q = W.nearestWalk(Math.floor(x / TS), Math.floor(y / TS)) || { x: Math.floor(x / TS), y: Math.floor(y / TS) }, h = E.spawnHuman('enclave', (q.x + 0.5) * TS, (q.y + 0.5) * TS, { name, extra: { helper: 1, guard: 1, escort: G.t + 1e7, home: { x, y } } }); if (!h || h.dummy) return null; h.pro9 = 1; h.hp = h.maxHp *= 1.9; if (look) { h.app = look; h.cid = null; } return h; };
+  const cops = (n, a) => { G.humans = G.humans.filter((h) => !h.pro9 || h === dez); for (let i = 0; i < n; i++) { const h = ally(a.x + (i - (n - 1) / 2) * 92, a.y - 30 + (i % 2) * 50, ['Officer Pratt', 'Officer Lund', 'Officer Amadi'][i % 3], SG.appOf('qui') && ST.app('cop1')); if (h) h.cop9 = 1; } }, friend = () => { const p = G.player; if (dez && G.humans.includes(dez)) return; dez = ally(p.x - 50, p.y + 20, 'Dez', SG.appOf('dez')); };
+  // whoever is waiting for you stands where you will find them
+  PT.cast = () => { const c = cur(); if (!c || !c.who) return []; if (!bodies || bodies.c !== c) { bodies = c.who.map(([k, a, b, an]) => { const q = at(a, b), h = F.body('sg_' + k, 77, SG.CAST[k].name, q.x, q.y, { stay: 1, angle: an, title: SG.CAST[k].job, keepme: 1, cast: k }); h.app = SG.appOf(k); h.weapon = null; return h; }); bodies.c = c; } const m = mis(), dz = c.id === 'lunch' && m && m.idx > 0; return dz ? [] : bodies; };
+
+  // ---------- every frame
+  let tk = 0, zt = 0, seen = null; const ring = (r0, r1) => { const p = G.player; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, r = U.rand(r0, r1), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (PT.in({ y }) && PT.can(x, y) && W.walkP(x, y) && !W.blocked(x, y, 13) && !W.buildingAt(x, y) && W.tile(Math.floor(x / TS), Math.floor(y / TS)) !== W.T.DOCK) return { x, y }; } return null; };
+  const gu = G.update; G.update = function (dt) {
+    const r = gu.apply(G, arguments); if (!S() || !G.player) return r; const o9 = on(); if (o9 !== seen) { seen = o9; document.body.classList.toggle('pro', o9); if (!o9) document.body.classList.remove('proday'); } if (!o9) return r; const c = cur(), p = G.player, s = S(); if (!c) return r; if (s.time > c.time[1]) s.time = c.time[1]; if (!c.ch) { p.holstered = true; p.hp = p.maxHp; } if (p.plague) p.plague = 0;
+    if ((tk -= dt) > 0 || G.paused || G.battle) return r; tk = 0.2; for (const k in p.needs) if (p.needs[k] < 45) p.needs[k] = 45; if (!PT.in(p)) { const q = at(...(c.at || [9, 18])); p.x = q.x; p.y = q.y; p.step = null; } if (busy || SG.busy()) return r; const m = mis(); if (!m) { if (!S().missions.some((q) => q.pro)) X.run(pr().i); return r; } const o = M.cur(m); if (!o) return r;
+    if (o.t === 'goto' && U.dist2(p.x, p.y, o.x, o.y) < o.R * o.R && !(c.ch && G.zombies.some((z) => z.hp > 0 && z.state === 'chase' && U.dist2(z.x, z.y, p.x, p.y) < 110 * 110))) { M.advance(m); return r; }
+    if (dez) { if (dez.hp <= 0 || !G.humans.includes(dez)) { dez = null; if (c.dez) friend(); } else { dez.home = { x: p.x, y: p.y }; if (U.dist2(dez.x, dez.y, p.x, p.y) > 700 * 700) { const q = W.nearestWalk(Math.floor(p.x / TS) - 1, Math.floor(p.y / TS) + 1); if (q) { dez.x = (q.x + 0.5) * TS; dez.y = (q.y + 0.5) * TS; dez.path = null; } } } }
+    if (c.ch && (zt -= 0.2) <= 0) { zt = 0.55; for (let i = G.zombies.length - 1; i >= 0; i--) { const z = G.zombies[i]; if (U.dist2(z.x, z.y, p.x, p.y) > 1150 * 1150) G.zombies.splice(i, 1); } if (o.t === 'kill' && (X.call = (X.call || 0) + 1) % 4 === 0) for (const z of G.zombies.filter((q) => q.hp > 0 && q.state !== 'chase').sort((u, v) => U.dist2(u.x, u.y, p.x, p.y) - U.dist2(v.x, v.y, p.x, p.y)).slice(0, 4)) { z.state = 'investigate'; z.goal = { x: p.x, y: p.y }; z.path = null; } const hand = o.t === 'act' && U.dist2(p.x, p.y, o.x, o.y) < 420 * 420, near = G.zombies.filter((z) => z.hp > 0).length, want = Math.round((hand ? 0 : o.calm ? 0.5 : o.t === 'defend' ? 0.6 : 1) * c.z[0] * ({ easy: 0.7, hard: 1.3 }[s.diff] || 1)); if (near < want) { const q = ring(430, 760); if (q) E.spawnZombie(U.pick(c.z[1]), q.x, q.y, Math.random() < 0.6 ? { state: 'investigate', goal: { x: p.x, y: p.y } } : {}); } }
+    return r; };
+  // nobody dies in the opening: you come round a little way off and try again
+  const faint = () => { const c = cur(), p = G.player; if (!c || X.out) return; X.out = 1; if (G.battle) try { DZ.Battle.stop(); } catch (e) {} p.hp = 1; p.step = null; UI.fade(() => { X.out = 0; if (!on()) return; const m = mis(), o = m && M.cur(m), q = o && o.at ? o.at : at(...(c.at || [9, 18])), w = W.nearestWalk(Math.floor(q.x / TS), Math.floor(q.y / TS)) || { x: q.x / TS, y: q.y / TS }; p.x = (w.x + 0.5) * TS; p.y = (w.y + 0.5) * TS; p.hp = p.maxHp; p.alive = true; G.cam.x = p.x; G.cam.y = p.y; G.zombies.length = 0; if (o && o.t === 'defend') { o.left = Math.min(o.secs, o.left + 12); o.waveT = Math.max(o.waveT, 4); } arm(c.arm); if (o) step(o); say('😵 You got knocked down. You try that part again', 'warn'); }); };
+  const kl = E.kill; E.kill = function (e) { if (e && e === G.player && on()) return faint(); if (e && e === G.player && X.rp && !X.rp.end) { e.hp = 1; X.rp.end = 1; if (G.battle) try { DZ.Battle.stop(); } catch (e9) {} setTimeout(() => X.back(false), 50); return; } return kl.apply(E, arguments); };
+  // while it runs, the rest of the game keeps quiet
+  const OK = /^(🏆|🎒|🩹|🔫|⬆|⭐|🎖|🤖|😵|🔁|Wave |You are far|Auto|AUTO|Picked|Reload|No ammo|Out of|Nothing|Not |Standing|🤫|Equipped|💊)/; X.hushed = []; const to = UI.toast; UI.toast = function (t) { if (X.boot) return; if (on() && !pass && !OK.test(String(t).replace(/<[^>]*>/g, '')) && !(cur() && S().missions.some((m) => m.pro && m.objectives.some((o) => o.say && String(t).includes(o.say))))) { if (X.hushed.length < 60) X.hushed.push(String(t)); return; } return to.apply(UI, arguments); };
+  const fi = F.interact; F.interact = function (offer) { if (!on()) return fi.apply(F, arguments); const p = G.player, c = cur(); for (const h of F.live) if (!h.cast && Math.abs(h.x - p.x) < 60 && Math.abs(h.y - p.y) < 60 && !(h.hush9 > G.t)) offer(h.x, h.y, 46, `Talk to ${h.name.split(' ')[0]}`, () => { h.hush9 = G.t + 8; h.angle = U.ang(h.x, h.y, p.x, p.y); G.floater(h.x, h.y - 42, U.pick(CHAT[h.vend && !c.ch ? 'v' : h.sick ? 's' : c.mood]), '#ffffff', true); DZ.Audio.play('tick'); }); };
+  const CHAT = { a: ['Morning! Busy, isn’t it?', 'Sorry, I’m late for work.', 'The 14 bus is a myth.', 'I love this city before nine.', 'Do I know you? Parcels!', 'Mind the pelicans.'], b: ['Half my floor’s out sick.', 'Did you hear sirens?', 'My throat’s a bit sore.', 'They shut the ferry!', 'Somebody got bitten. By a person!', 'I’m going home early.'], c: ['Get inside!', 'They don’t stop!', 'I can’t find my wife!', 'Go to the bridge!', 'Don’t let them bite you!'], d: ['They blew up the bridge!', 'We’re stuck here!', 'Is there a boat?', 'I saw lights on the pier!'], s: ['I’m so hot. Is it hot?', 'I’ve been here since five.', 'My arm hurts.'], v: ['Fresh this morning!', 'Two for one today!', 'You look hungry.', 'Cash or card?'] };
+  const TX = UI.hud; const names = () => { const c = cur(); return c ? c.day : ''; }; X.day = names;
+  const css = document.createElement('style'); css.textContent = 'body.pro #radBtn,body.pro #bondBtn,body.pro #resBar,body.pro [data-tab="community"],body.pro [data-tab="base"],body.pro [data-tab="factions"],body.pro [data-tab="cheats"],body.pro [data-act="battle"],body.proday #weapon,body.proday [data-act="fire"],body.proday [data-act="melee"],body.proday [data-act="grenade"],body.proday [data-act="ads"],body.proday [data-act="holster"],body.proday [data-act="reload"],body.proday [data-act="swap"],body.proday [data-act="heal"],body.proday [data-act="crouch"]{display:none!important}#proL{position:absolute;z-index:6;left:calc(10px + var(--sal));bottom:calc(152px + var(--sab,0px));display:none;padding:8px 12px;border-radius:12px;border:2px solid #ffc84a;background:rgba(24,30,58,.94);color:#fff;font:700 13px system-ui}#proL.on{display:block}#proL small{display:block;font-weight:500;opacity:.8}.proP ol{margin:6px 0 0;padding-left:1.6em}.proP li{margin:5px 0}.proP li.off{opacity:.55}'; document.head.appendChild(css);
+  // no weapons on an ordinary day
+  for (const [o, k] of [[E, 'fire'], [E, 'melee'], [G, 'useGrenade']]) { const f = o[k]; o[k] = function (e) { return on() && !cur().ch && (k === 'useGrenade' || e === G.player) ? undefined : f.apply(o, arguments); }; }
+
+  // ================= starting and finishing =================
+  X.start = function (cfg) { UI.choice('Where do you want to start?', 'The opening is ten missions in Port Calloway, the city where you lived: an ordinary Tuesday, the day it all fell apart, and the last boat out. After that comes the road to Haven.', [{ id: 'y', label: '🏙️ Start with the ordinary Tuesday' }, { id: 'n', label: '🥾 Skip ahead to the road to Haven' }], (q) => { X.boot = q === 'y' ? 1 : 0; G.newGame(cfg); }); };
+  const ng = G.newGame; G.newGame = function (cfg) {
+    const b = X.boot, opt = X.opt || {}; X.opt = null; PT.want = b ? 1 : 0; let r; try { r = ng.apply(G, arguments); } finally { X.boot = 0; PT.want = 0; } if (!b) { if (S()) S().pro = null; return r; } if (!W.port) { try { DZ.Journey.begin(); } catch (e) { console.error(e); } return r; } const s = S(), p = G.player; s.journey = { on: 1, pro: 1, left: [] }; s.missions = []; s.tracked = null; s.pro = { on: 1, i: opt.i || 0, pick: { pr9: 'all' }, kit: {} }; for (const k of KITS) s.pro.kit[k] = p.gear[k]; s.pro.bag = p.pack; p.pack = []; for (const q of G.people) if (q !== p) q.follower = false; busy = 1; calm(); arm(0); scene(L[s.pro.i], 1); G.start(); setTimeout(() => X.run(pr() ? pr().i : 0), 200); return r; };
+  const ls = G.loadSave; G.loadSave = function (d) { const st = d && d.state, o = !!(st && st.pro && st.pro.on); PT.want = o ? 1 : 0; busy = 0; bodies = null; dez = null; X.out = 0; seen = null; let r; try { r = ls.apply(G, arguments); } finally { PT.want = 0; } if (r && o && !guest()) { if (!W.port) { S().pro.on = 0; S().journey = null; try { DZ.Journey.begin(); } catch (e) {} } else { S().journey = { on: 1, pro: 1, left: [] }; scene(cur(), 0); const m = mis(); if (m && M.cur(m)) { const q = M.cur(m); setTimeout(() => on() && mis() === m && step(q), 300); } } } return r; };
+  // the boat lands where the road to Haven starts
+  const land = function () { const p = G.player, q = pr(); for (const k of KITS) if (!p.gear[k] && q.kit[k]) p.gear[k] = q.kit[k]; for (const it of q.bag || []) p.pack.push(it); if (X.rp) return X.back(true); const c0 = W.port.b[0].i, k0 = W.containers.findIndex((c) => W.buildings[c.b] && c.b >= c0), d = raw(); Object.assign(d.state, { journey: null, missions: [], tracked: null, time: 480 }); d.state.pro = { on: 0, done: 1 }; d.state.history = [...(d.state.history || []).filter((h) => !/^✔/.test(h)), 'Got out of Port Calloway on the Second Wind']; if (d.state.areas) delete d.state.areas.calloway; if (k0 >= 0) d.looted = d.looted.filter((l) => l[0] < k0); const o = d.people.find((w) => w.id === p.id); if (o) { o.x = W.base.spawn.x; o.y = W.base.spawn.y; o.hp = o.maxHp; } const to9 = () => { G.loadSave(d); try { DZ.Journey.begin(); } catch (e) { console.error(e); } setTimeout(() => UI.tutorialTip(), 600); SV.auto(true); }; SG.card('EIGHT MONTHS LATER', 'Harbor Coast', 'A fire, three strangers, and a voice on the radio.', to9); };
+  X.skip = () => UI.choice('Skip the opening?', 'You go straight to the road to Haven. You can play these ten missions later from the Missions page.', [{ id: 'y', label: 'Skip it' }, { id: 'n', label: 'Keep playing' }], (q) => { if (q === 'y') { UI.closeMenu(); land(); } });
+
+  // ================= playing a finished mission again: on a copy of your game, which is put back afterwards =================
+  const raw = SV.serialize; SV.serialize = function () { return X.rp && X.rp.snap ? X.rp.snap : raw.apply(SV, arguments); }; const sv = SV.save, au = SV.auto; SV.save = function () { if (X.rp) return say('🔁 Saving waits until you finish playing this one again', 'blue'); return sv.apply(SV, arguments); }; SV.auto = function () { return X.rp ? undefined : au.apply(SV, arguments); };
+  const why = () => (guest() || (G.net && G.net.live && G.net.live()) ? 'You can play missions again when you are playing alone' : G.battle || G.dead || G.player.combatT > 0 ? 'Not in the middle of a fight' : X.rp ? 'Finish this one first' : null); let pill = null; const bar = () => { const h = document.getElementById('hud'); if (!h) return; if (!pill) { pill = document.createElement('button'); pill.id = 'proL'; pill.onclick = (e) => { e.stopPropagation(); UI.choice('Stop here?', 'You go back to where you were. Nothing from this run is kept.', [{ id: 'y', label: 'Go back to my game' }, { id: 'n', label: 'Keep playing' }], (q) => { if (q === 'y') X.back(false); }); }; h.appendChild(pill); } pill.classList.toggle('on', !!X.rp); if (X.rp) pill.innerHTML = `🔁 ${esc(X.rp.t)}<small>Playing again · tap to leave</small>`; };
+  const take = (t, o) => { const w = why(); if (w) { say(w, 'warn'); return false; } au.call(SV, true); X.rp = Object.assign({ t, snap: raw.call(SV) }, o); UI.closeMenu(); UI.closeModal(); bar(); return true; };
+  X.again = function (id) { // one of the ten, or all of them in a row
+    const i = id ? L.findIndex((c) => c.id === id) : 0, p = G.player; if (i < 0 || !take(id ? L[i].t : 'The day it started', { only: id || null, pid: id || 'all', kind: 'pro' })) return; const app = JSON.parse(JSON.stringify(p.app)), cfg = { seed: W.seed, diff: S().diff, permadeath: false, person: { name: p.name, app, background: p.background, traits: p.traits.slice(0, 2), kit: { gun: 'shotgun', melee: 'crowbar', gear: { mask: 0, vest: 1, backpack: 1, gloves: 0 } } } }; UI.fade(() => { X.boot = 1; X.opt = { i }; try { G.newGame(cfg); } catch (e) { console.error(e); X.back(false); } bar(); }); };
+  X.story = function (id) { // one of the main missions, or one from the city
+    const all = SG.L, cl = SG.city.L, c = all.find((q) => q.id === id) || cl.find((q) => q.id === id); if (!c || !take(c.t, { id, kind: 'saga' })) return; const s = S().saga, n = all.indexOf(c), lst = cl.includes(c) ? [...all, ...cl.slice(0, cl.indexOf(c))] : all.slice(0, n); if ((G.player.level || 1) < c.lvl) G.player.level = c.lvl; const a = SG.act(); S().missions = S().missions.filter((m) => m !== a && m.status !== 'active'); S().journey = null; const end = s.end; Object.assign(s, { did: {}, w: [], act: c.a, asked: 1, done: undefined, extra: undefined, full: cl.includes(c) ? 1 : undefined, city: cl.includes(c) ? 1 : s.city, end: cl.includes(c) ? end : undefined }); for (const q of lst) s.did[q.id] = 1; s.ch = all.filter((q) => s.did[q.id]).length; let bo = []; try { bo = c.obj().filter((o) => o && o.t === 'sboss').map((o) => o.id); } catch (e) {} for (const b of bo) { if (S().bosses && S().bosses[b]) delete S().bosses[b]; if (S().dzs && S().dzs[b]) S().dzs[b].boss = 0; } try { DZ.Bosses.placeL && DZ.Bosses.placeL(); DZ.Warlords.place && DZ.Warlords.place(); } catch (e) {} if (c.obj.toString().includes('heart()') && !W.hearts.some((h) => h.alive && !h.tier)) { const h = W.hearts.find((q) => !q.tier); if (h) { h.alive = true; h.hp = h.maxHp; } } say(`🔁 <b>${esc(c.t)}</b>. It starts in a moment. Your game is kept safe until you are done`, 'blue'); };
+  const mc = M.complete; M.complete = function (m) { const r = mc.apply(M, arguments); if (X.rp && X.rp.kind === 'saga' && m && m.saga === X.rp.id && m.status === 'done' && !X.rp.end) { X.rp.end = 1; S().journey = { on: 1, pro: 1, left: [] }; const t0 = performance.now(), f = () => { if (!X.rp) return; if (performance.now() - t0 < 2600 || SG.busy() || ((S().saga || {}).w || []).length) return setTimeout(f, 400); X.back(true); }; f(); } return r; };
+  X.back = function (won) { const q = X.rp; if (!q) return; UI.closeMenu(); UI.closeModal(); UI.fade(() => { const d = q.snap; X.rp = null; busy = 0; calm(); G.dead = false; G.loadSave(d); document.body.classList.remove('pro', 'proday'); seen = null; bar(); if (won) { if (q.kind === 'pro') { const o = S().proD || (S().proD = {}); for (const c of q.only ? [q.only] : L.map((c9) => c9.id)) o[c] = 1; } const n = q.pid === 'all' ? 600 : 150; E.addXp(G.player, n); S().influence += q.pid === 'all' ? 150 : 40; say(`🔁 <b>${esc(q.t)}</b> finished again. +${n} XP. You are back where you were`, 'gold'); } else say('🔁 You are back where you were', 'blue'); au.call(SV, true); }); };
+
+  // ================= the missions page =================
+  const row = (c, ok) => `<li class="${ok ? '' : 'off'}"><b>${esc(c.t)}</b> <span class="dim small">${esc(ok ? c.d : 'Not played yet')}</span>${ok ? ` <button class="btn sm" data-pa="${c.id}">🔁 Play again</button>` : ''}</li>`;
+  const tm = UI.tabMissions; UI.tabMissions = function (b) {
+    if (on()) { const m = mis(), q = pr(), c = cur(); b.innerHTML = `<div class="sgP proP"><div class="row between"><h3>⚓ THE DAY IT STARTED</h3><small>${c.n} of ${L.length}</small></div><div class="bar"><i style="width:${(q.i / L.length) * 100}%"></i></div><b>${c.n}. ${esc(c.t)}</b><p class="small">${esc(c.d)}</p>${m ? `<ol class="objs">${m.objectives.map((o, i) => `<li class="${i < m.idx ? 'done' : i === m.idx ? 'cur' : ''}">${esc(i === m.idx ? M.objText(m) : o.label)}</li>`).join('')}</ol>` : ''}${X.rp ? '' : `<button class="btn sm" id="proS">⏭ Skip to the road to Haven</button>${q.i ? `<h3>Finished</h3><ol>${L.slice(0, q.i).map((c9) => row(c9, 1)).join('')}</ol>` : ''}`}</div>`; const e = b.querySelector('#proS'); if (e) e.onclick = X.skip; b.querySelectorAll('[data-pa]').forEach((x) => (x.onclick = () => X.again(x.dataset.pa))); return; }
+    const r = tm.apply(UI, arguments); if (!S() || guest() || X.rp) return r; for (const x of b.querySelectorAll('[data-re]')) { const e = document.createElement('button'); e.className = 'btn sm'; e.textContent = '🔁 Play again'; e.style.marginLeft = '6px'; e.onclick = () => X.story(x.dataset.re); x.closest('li').appendChild(e); } for (const s9 of b.querySelectorAll('summary')) if (/story so far/.test(s9.textContent)) s9.textContent = '🎬 The story so far. ▶ watches the scenes, 🔁 plays the whole mission again';
+    const d = document.createElement('div'); d.className = 'sgP proP'; const o = S().proD || {}, n = L.filter((c) => o[c.id]).length; d.innerHTML = `<div class="row between"><h3>⚓ THE DAY IT STARTED</h3><small>${n} of ${L.length} played</small></div><p class="small">Ten missions from before Haven: the city where you lived, the day it happened, and the boat that got you out. Your own game waits while you play them.</p><button class="btn sm primary" id="proA">${n ? '🔁 Play all ten again' : '▶️ Play all ten'}</button><details><summary class="small">Pick one</summary><ol>${L.map((c) => `<li><b>${esc(c.t)}</b> <span class="dim small">${esc(c.d)}</span> <button class="btn sm" data-pa="${c.id}">${o[c.id] ? '🔁 Play again' : '▶️ Play'}</button></li>`).join('')}</ol></details>`; const f = b.querySelector('.sgP'); if (f && f.nextSibling) b.insertBefore(d, f.nextSibling); else b.appendChild(d); d.querySelector('#proA').onclick = () => X.again(null); d.querySelectorAll('[data-pa]').forEach((x) => (x.onclick = () => X.again(x.dataset.pa))); return r; };
+  const ma = UI.tabMap; UI.tabMap = function (b) { if (!on()) return ma.apply(UI, arguments); const w = Math.min(b.clientWidth - 20, 720), dpr = Math.min(2, window.devicePixelRatio || 1); b.innerHTML = `<canvas id="bigmap"></canvas><p class="small dim">⚓ Port Calloway · 🔵 you · ★ where you need to go</p>`; const cv = b.querySelector('canvas'); cv.width = w * dpr; cv.height = Math.round(w * PT.ratio() * dpr); cv.style.width = w + 'px'; cv.style.height = Math.round(w * PT.ratio()) + 'px'; PT.map(cv.getContext('2d'), cv.width, M.waypoint()); };
+  const ho = DZ.Save.exportSlot; if (G.net && G.net.host) { const h = G.net.host; G.net.host = function () { if (on() || X.rp) return say('🤝 Playing together opens when you reach Harbor Coast', 'warn'); return h.apply(G.net, arguments); }; }
+  const ti = UI.title; UI.title = function () { if (X.rp) { const d = X.rp; X.rp = null; bar(); } document.body.classList.remove('pro', 'proday'); seen = null; return ti.apply(UI, arguments); };
 })();
 </script>
   <script>
